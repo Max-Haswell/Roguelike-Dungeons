@@ -33,6 +33,9 @@ public enum RogueConfig {
 
     private static ConfigFile instance = null;
 
+    // Declared before the static initializer below: init() sets this flag, and a later declaration would reset it.
+    private static boolean loadAttempted = false;
+
     static {
         init();
     }
@@ -220,8 +223,6 @@ public enum RogueConfig {
                 return value;
         }
     }
-
-    private static boolean loadAttempted = false;
 
     private static void init() {
 
