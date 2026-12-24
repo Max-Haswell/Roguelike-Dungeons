@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
@@ -86,12 +87,25 @@ public class SettingsResolver {
         Map<String, JsonObject> dungeons = new HashMap<>();
         for (File toParse : settingsFiles) {
             try {
-                dungeons.put(toParse.getName(), readJson(toParse));
+                JsonObject root = readJson(toParse);
+                // readDungeonName used to NPE on a file without a "name" entry, which aborted the loading of every
+                // custom setting (and could take the whole server start down). Skip only the broken file.
+                if (!hasString(root, "name")) {
+                    Log.LOGGER.error("Settings file {} has no \"name\" string, skipping it", toParse.getName());
+                    continue;
+                }
+                dungeons.put(toParse.getName(), root);
             } catch (Exception e) {
                 Log.LOGGER.error("Error found in settings file {}", toParse.getName(), e);
             }
         }
         return dungeons;
+    }
+
+    private static boolean hasString(JsonObject object, String key) {
+        if (!object.has(key)) return false;
+        JsonElement element = object.get(key);
+        return element.isJsonPrimitive() && element.getAsJsonPrimitive().isString();
     }
 
     private static JsonObject readJson(File toParse) throws Exception {

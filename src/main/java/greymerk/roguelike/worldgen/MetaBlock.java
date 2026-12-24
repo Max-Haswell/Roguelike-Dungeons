@@ -4,9 +4,12 @@ import java.util.Random;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
+import net.minecraft.init.Blocks;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+
+import greymerk.roguelike.util.Log;
 
 public class MetaBlock extends BlockBase {
 
@@ -31,7 +34,13 @@ public class MetaBlock extends BlockBase {
     public MetaBlock(JsonElement data) {
         JsonObject json = (JsonObject) data;
         String name = json.get("name").getAsString();
-        this.block = (Block) Block.blockRegistry.getObject(name);
+        Object registered = Block.blockRegistry.getObject(name);
+        if (registered instanceof Block) {
+            this.block = (Block) registered;
+        } else {
+            Log.LOGGER.error("Unknown block \"{}\" in settings, using minecraft:stone instead", name);
+            this.block = Blocks.stone;
+        }
         meta = json.has("meta") ? json.get("meta").getAsInt() : 0;
         flag = json.has("flag") ? json.get("flag").getAsInt() : 2;
 

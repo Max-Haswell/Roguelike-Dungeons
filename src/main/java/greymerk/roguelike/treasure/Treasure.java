@@ -45,9 +45,9 @@ public enum Treasure {
 
     public static ITreasureChest generate(IWorldEditor editor, Random rand, Coord pos, Treasure type, int level,
             boolean trapped) {
-        ITreasureChest chest = new TreasureChest(type);
-        chest.generate(editor, rand, pos, level, trapped);
-        return chest;
+        // TreasureChest#generate returns null when the chest block could not be placed (occupied slot, build
+        // height, protected block); such a chest has no inventory and would NPE on the first item insert.
+        return new TreasureChest(type).generate(editor, rand, pos, level, trapped);
     }
 
     public static List<ITreasureChest> generate(IWorldEditor editor, Random rand, List<Coord> space, Treasure type,
@@ -77,6 +77,7 @@ public enum Treasure {
 
             if (isValidChestSpace(editor, block)) {
                 ITreasureChest chest = generate(editor, rand, block, getChestType(rand, level), level);
+                if (chest == null) continue;
                 chests.add(chest);
                 count++;
             }
@@ -102,6 +103,7 @@ public enum Treasure {
 
             if (isValidChestSpace(editor, block)) {
                 ITreasureChest chest = generate(editor, rand, block, types.get(rand.nextInt(types.size())), level);
+                if (chest == null) continue;
                 chests.add(chest);
                 count++;
             }

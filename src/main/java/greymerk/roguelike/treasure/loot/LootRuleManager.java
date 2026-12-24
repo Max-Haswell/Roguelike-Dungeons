@@ -54,16 +54,25 @@ public class LootRuleManager {
 
     private static List<Integer> getLevels(JsonObject rule) {
         List<Integer> levels = new ArrayList<Integer>();
-        JsonElement levelElement = rule.get("level");
+        JsonElement levelElement = require(rule, "level", "loot rule");
         if (levelElement.isJsonArray()) {
             JsonArray levelArray = levelElement.getAsJsonArray();
             for (JsonElement lvl : levelArray) {
                 levels.add(lvl.getAsInt());
             }
         } else {
-            levels.add(rule.get("level").getAsInt());
+            levels.add(levelElement.getAsInt());
         }
         return levels;
+    }
+
+    /** Reads a mandatory key, so a malformed JSON reports the missing key instead of a NullPointerException. */
+    private static JsonElement require(JsonObject object, String key, String what) {
+        JsonElement element = object.get(key);
+        if (element == null || element.isJsonNull()) {
+            throw new IllegalArgumentException(what + " is missing the mandatory \"" + key + "\" entry");
+        }
+        return element;
     }
 
     private static List<JsonObject> getLootPools(JsonObject rule) {
@@ -85,8 +94,8 @@ public class LootRuleManager {
     private void addItemsToLootPoolInLevels(JsonObject lootPool, List<Integer> levels,
             WeightedRandomizer<ItemStack> items) {
         Treasure type = lootPool.has("type") ? Treasure.valueOf(lootPool.get("type").getAsString()) : null;
-        boolean each = lootPool.get("each").getAsBoolean();
-        int amount = lootPool.get("quantity").getAsInt();
+        boolean each = require(lootPool, "each", "loot pool").getAsBoolean();
+        int amount = require(lootPool, "quantity", "loot pool").getAsInt();
 
         for (int level : levels) {
             this.add(type, items, level, each, amount);
@@ -112,8 +121,10 @@ public class LootRuleManager {
 
         int weight = lootItem.has("weight") ? lootItem.get("weight").getAsInt() : 1;
 
-        if (lootItem.get("data").isJsonObject()) {
-            JsonObject data = lootItem.get("data").getAsJsonObject();
+        JsonElement dataElement = require(lootItem, "data", "loot item");
+
+        if (dataElement.isJsonObject()) {
+            JsonObject data = dataElement.getAsJsonObject();
             WeightedRandomLoot item = null;
             try {
                 item = new WeightedRandomLoot(data, weight);
@@ -125,7 +136,7 @@ public class LootRuleManager {
             return item;
         }
 
-        JsonArray data = lootItem.get("data").getAsJsonArray();
+        JsonArray data = dataElement.getAsJsonArray();
         WeightedRandomizer<ItemStack> items = new WeightedRandomizer<ItemStack>(weight);
         for (JsonElement e : data) {
             items.add(parseProvider(e.getAsJsonObject()));

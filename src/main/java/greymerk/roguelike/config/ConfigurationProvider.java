@@ -170,11 +170,13 @@ public abstract class ConfigurationProvider implements Iterable<Configuration> {
 
         for (String s : values) {
             try {
-                ints.add(Integer.parseInt(s));
+                ints.add(Integer.parseInt(s.trim()));
             } catch (NumberFormatException e) {}
         }
 
-        return ints;
+        // An empty value ("dimensionWL =") used to produce an empty list, which reads as "allow everything" for
+        // the dimension white list. Fall back to the default instead.
+        return ints.isEmpty() ? new ArrayList<Integer>(fallback) : ints;
     }
 
     /**

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Random;
 
 import net.minecraft.world.World;
+import net.minecraftforge.event.world.WorldEvent;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -72,6 +73,24 @@ public class DungeonGenerationQueue {
             }
 
             PENDING.addLast(new Task(world, chunkX, chunkZ));
+        }
+    }
+
+    /**
+     * Drops the dungeons still queued for a world that is going away. Without this the static queue kept the
+     * unloaded {@link World} reachable (a leak across world reloads) and its tasks could never run.
+     */
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event) {
+        if (event.world == null) return;
+
+        synchronized (PENDING) {
+            Iterator<Task> it = PENDING.iterator();
+            while (it.hasNext()) {
+                if (it.next().world == event.world) {
+                    it.remove();
+                }
+            }
         }
     }
 

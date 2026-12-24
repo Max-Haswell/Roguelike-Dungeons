@@ -193,6 +193,7 @@ public class Dungeon implements IDungeon {
     public boolean validLocation(Random rand, int x, int z) {
 
         BiomeGenBase biome = editor.getBiome(new Coord(x, 0, z));
+        if (biome == null) return false;
         Type[] biomeType = BiomeDictionary.getTypesForBiome(biome);
         Type[] invalidBiomes = new Type[] { BiomeDictionary.Type.RIVER, BiomeDictionary.Type.BEACH,
                 BiomeDictionary.Type.MUSHROOM, BiomeDictionary.Type.OCEAN };

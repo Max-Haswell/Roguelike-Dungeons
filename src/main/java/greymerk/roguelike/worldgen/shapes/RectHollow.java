@@ -47,7 +47,13 @@ public class RectHollow implements IShape {
         Coord.correct(innerStart, innerEnd);
         innerStart.add(new Coord(1, 1, 1));
         innerEnd.add(new Coord(-1, -1, -1));
-        RectSolid.fill(editor, rand, innerStart, innerEnd, BlockType.get(BlockType.AIR));
+
+        // A shell thinner than three blocks has no inside: carving anyway would widen it past the requested box
+        // because RectSolid re-orders the two corners.
+        if (innerStart.getX() <= innerEnd.getX() && innerStart.getY() <= innerEnd.getY()
+                && innerStart.getZ() <= innerEnd.getZ()) {
+            RectSolid.fill(editor, rand, innerStart, innerEnd, BlockType.get(BlockType.AIR));
+        }
     }
 
     @Override

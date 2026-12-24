@@ -53,6 +53,12 @@ public class SpawnerSettings {
 
         Spawnable toSpawn = spawners.get(type).get(rand);
 
+        if (toSpawn == null) {
+            // Empty list or all weights zero: used to NPE on the first mob spawner of the level.
+            Spawner.generate(editor, rand, level, cursor, type);
+            return;
+        }
+
         toSpawn.generate(editor, rand, cursor, level);
 
     }

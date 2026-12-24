@@ -82,13 +82,13 @@ public enum Cardinal {
 
         switch (dir) {
             case NORTH:
-                return EnumFacing.SOUTH;
-            case EAST:
-                return EnumFacing.WEST;
-            case WEST:
-                return EnumFacing.EAST;
-            case SOUTH:
                 return EnumFacing.NORTH;
+            case EAST:
+                return EnumFacing.EAST;
+            case WEST:
+                return EnumFacing.WEST;
+            case SOUTH:
+                return EnumFacing.SOUTH;
             case UP:
                 return EnumFacing.UP;
             case DOWN:

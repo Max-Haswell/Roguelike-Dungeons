@@ -118,6 +118,7 @@ public class SpawnCriteria {
         boolean biomeFound = false;
 
         BiomeGenBase biome = editor.getBiome(pos);
+        if (biome == null) return false;
 
         if (this.biomes != null) {
             if (this.biomes.contains(biome.biomeName)) biomeFound = true;

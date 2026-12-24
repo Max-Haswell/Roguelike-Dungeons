@@ -66,6 +66,8 @@ public class TreasureManager {
 
     public void addItem(Random rand, Treasure type, int level, IWeighted<ItemStack> item, int amount) {
         List<ITreasureChest> chests = getChests(type, level);
+        // nextInt(0) used to throw when a loot rule targeted a chest type this level does not have.
+        if (chests.isEmpty()) return;
 
         for (int i = 0; i < amount; ++i) {
             ITreasureChest chest = chests.get(rand.nextInt(chests.size()));
