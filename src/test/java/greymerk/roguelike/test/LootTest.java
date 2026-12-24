@@ -108,8 +108,8 @@ public class LootTest {
     }
 
     @Test
-    public void unknownBlockNameIsReplacedInsteadOfReturningNull() {
-        MetaBlock block = BlockType.get(BlockType.STONE);
+    public void blockLookupAlwaysReturnsABlock() {
+        MetaBlock block = BlockType.get(BlockType.COBBLESTONE);
         assertNotNull(block.getBlock());
     }
 }

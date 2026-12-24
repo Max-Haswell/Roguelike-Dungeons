@@ -67,7 +67,7 @@ public class ShapeTest {
     @Test
     public void thinHollowBoxDoesNotDigOutsideOfItself() {
         InMemoryWorldEditor editor = new InMemoryWorldEditor();
-        MetaBlock stone = BlockType.get(BlockType.STONE);
+        MetaBlock stone = BlockType.get(BlockType.STONE_SMOOTH);
         for (int x = -3; x <= 3; ++x) {
             for (int y = 0; y <= 4; ++y) {
                 for (int z = -3; z <= 3; ++z) {
