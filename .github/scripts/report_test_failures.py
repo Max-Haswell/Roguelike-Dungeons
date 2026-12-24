@@ -53,9 +53,9 @@ def main():
     total, failures, skipped, problems = results()
     print(f"::notice title=Tests::{total} tests, {total - failures - skipped} passed, {skipped} skipped, {failures} failed")
 
-    if not problems:
+    if total == 0:
         # No XML at all means the tests never ran: a compilation error is the usual reason.
-        problems = [("gradle", "log", line) for line in log_lines()]
+        problems.extend(("gradle", "log", line) for line in log_lines())
 
     for name, kind, message in problems[:MAX_PROBLEMS]:
         text = f"{kind}: {message}".replace("\r", " ")
