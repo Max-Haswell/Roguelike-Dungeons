@@ -40,7 +40,26 @@ def from_log():
     return [("gradle", "log", line) for line in lines[-25:]]
 
 
+def summary():
+    total = failures = skipped = 0
+    for path in sorted(glob.glob("build/test-results/test/*.xml")):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            continue
+        for case in root.iter("testcase"):
+            total += 1
+            if case.find("failure") is not None or case.find("error") is not None:
+                failures += 1
+            elif case.find("skipped") is not None:
+                skipped += 1
+    print(f"::notice title=Tests::{total} tests, {total - failures - skipped} passed, {skipped} skipped, {failures} failed")
+    return 0
+
+
 def main():
+    if "--summary" in sys.argv[1:]:
+        return summary()
     problems = from_xml()
     if not problems:
         problems = from_log()
