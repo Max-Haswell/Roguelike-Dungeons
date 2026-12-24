@@ -20,7 +20,7 @@ public class SpawnerSettings {
         this.spawners = new HashMap<Spawner, IWeighted<Spawnable>>();
 
         for (Spawner type : Spawner.values()) {
-            if (data.has(type.name())) {
+            if (data.has(type.name()) && data.get(type.name()).isJsonArray()) {
                 JsonArray categoryData = data.get(type.name()).getAsJsonArray();
                 WeightedRandomizer<Spawnable> spawns = new WeightedRandomizer<Spawnable>();
                 this.spawners.put(type, spawns);

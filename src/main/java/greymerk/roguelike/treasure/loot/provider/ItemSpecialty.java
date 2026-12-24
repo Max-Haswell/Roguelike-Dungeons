@@ -53,6 +53,9 @@ public class ItemSpecialty extends ItemBase {
 
     public static ItemStack getRandomItem(Equipment type, Random rand, Quality quality) {
 
+        // Quality.get used to return null for out of range levels and every getter below switched on it.
+        if (quality == null) quality = Quality.WOOD;
+
         switch (type) {
 
             case SWORD:

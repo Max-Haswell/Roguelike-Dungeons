@@ -10,6 +10,7 @@ import net.minecraft.tileentity.TileEntityMobSpawner;
 import com.google.gson.JsonObject;
 
 import greymerk.roguelike.util.JsonNBT;
+import greymerk.roguelike.util.Log;
 
 public class Spawnable {
 
@@ -18,7 +19,8 @@ public class Spawnable {
     private NBTTagCompound meta;
 
     public Spawnable(JsonObject data) {
-        name = data.get("name").getAsString();
+        // A spawn entry without "name" used to NPE and took the whole spawner settings block with it.
+        name = data.has("name") ? data.get("name").getAsString() : null;
         equip = data.has("equip") ? data.get("equip").getAsBoolean() : true;
         if (data.has("meta")) {
             this.meta = JsonNBT.jsonToCompound(data.get("meta"));
@@ -26,6 +28,11 @@ public class Spawnable {
     }
 
     public void generate(IWorldEditor editor, Random rand, Coord cursor, int level) {
+
+        if (this.name == null) {
+            Log.LOGGER.error("Spawner entry without a \"name\" in settings, skipping the spawner");
+            return;
+        }
 
         if (!new MetaBlock(Blocks.mob_spawner).set(editor, cursor)) return;
 

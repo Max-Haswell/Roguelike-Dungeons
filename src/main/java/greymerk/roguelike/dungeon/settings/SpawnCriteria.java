@@ -11,6 +11,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import greymerk.roguelike.config.RogueConfig;
+import greymerk.roguelike.util.EnumLookup;
 import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.IWorldEditor;
 
@@ -27,7 +28,8 @@ public class SpawnCriteria {
     }
 
     public SpawnCriteria(JsonObject data) {
-        this.weight = data.has("weight") ? data.get("weight").getAsInt() : 1;
+        // A zero or negative weight can never be rolled and used to drop the setting from the spawn rotation.
+        this.weight = data.has("weight") ? Math.max(1, data.get("weight").getAsInt()) : 1;
 
         if (data.has("biomes")) {
             JsonArray biomeList = data.get("biomes").getAsJsonArray();
@@ -42,8 +44,9 @@ public class SpawnCriteria {
             JsonArray biomeTypeList = data.get("biomeTypes").getAsJsonArray();
             this.biomeTypes = new ArrayList<BiomeDictionary.Type>();
             for (JsonElement e : biomeTypeList) {
-                String type = e.getAsString();
-                this.biomeTypes.add(BiomeDictionary.Type.valueOf(type));
+                BiomeDictionary.Type type = EnumLookup
+                        .getOrNull(BiomeDictionary.Type.class, e.getAsString(), "biome type");
+                if (type != null) this.biomeTypes.add(type);
             }
         }
 

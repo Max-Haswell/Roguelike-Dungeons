@@ -134,12 +134,11 @@ public enum Enchant {
 
         if (item == null) return;
 
-        List<EnchantmentData> enchants = null;
-        try {
-            enchants = EnchantmentHelper.buildEnchantmentList(rand, item, enchantLevel);
-        } catch (NullPointerException e) {
-            throw e;
-        }
+        List<EnchantmentData> enchants = EnchantmentHelper.buildEnchantmentList(rand, item, enchantLevel);
+
+        // Vanilla returns null when the item has no enchantability or nothing was picked; the old code went straight
+        // to enchants.size() and threw an NPE inside loot generation.
+        if (enchants == null || enchants.isEmpty()) return;
 
         boolean isBook = item.getItem() == Items.book;
 

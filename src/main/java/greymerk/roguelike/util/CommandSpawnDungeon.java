@@ -240,6 +240,14 @@ public class CommandSpawnDungeon extends CommandBase {
 
             } else {
 
+                // "/roguelike dungeon 100" used to pass null to Integer.parseInt and throw out of the command.
+                if (!ap.hasEntry(1) || !ap.hasEntry(2)) {
+                    sender.addChatMessage(
+                            new ChatComponentText(
+                                    TextFormat.apply("Usage: roguelike dungeon {X Z | here | nearby}", TextFormat.GRAY)));
+                    return;
+                }
+
                 try {
                     x = parseInt(sender, ap.get(1));
                     z = parseInt(sender, ap.get(2));
@@ -313,6 +321,13 @@ public class CommandSpawnDungeon extends CommandBase {
         if (ap.match(0, "citadel")) {
             int x;
             int z;
+
+            if (!ap.hasEntry(1) || !ap.hasEntry(2)) {
+                sender.addChatMessage(
+                        new ChatComponentText(TextFormat.apply("Usage: roguelike citadel X Z", TextFormat.GRAY)));
+                return;
+            }
+
             try {
                 x = parseInt(sender, ap.get(1));
                 z = parseInt(sender, ap.get(2));

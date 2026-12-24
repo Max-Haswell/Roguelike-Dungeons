@@ -47,8 +47,22 @@ public enum JsonNBT {
         NBTTagCompound toReturn = new NBTTagCompound();
 
         for (Map.Entry<String, JsonElement> entry : data.entrySet()) {
+            // Each NBT entry must be {"type": ..., "value": ...}; anything else used to throw out of the settings load.
+            if (!entry.getValue().isJsonObject()) {
+                logger.error("NBT entry \"{}\" must be an object in settings, skipping it", entry.getKey());
+                continue;
+            }
+
             JsonObject obj = entry.getValue().getAsJsonObject();
+
+            if (!obj.has("type") || !obj.has("value")) {
+                logger.error("NBT entry \"{}\" needs \"type\" and \"value\" in settings, skipping it", entry.getKey());
+                continue;
+            }
+
             JsonNBT type = getType(obj.get("type").getAsString());
+            if (type == null) continue;
+
             setCompoundEntry(toReturn, entry.getKey(), type, obj.get("value"));
         }
 
@@ -81,7 +95,16 @@ public enum JsonNBT {
 
     public static NBTTagList jsonToList(JsonObject data) {
         NBTTagList toReturn = new NBTTagList();
-        JsonNBT type = JsonNBT.valueOf(data.get("type").getAsString());
+
+        // A list entry without "type" or "value" used to NPE while loading the settings file.
+        if (!data.has("type") || !data.has("value") || !data.get("value").isJsonArray()) {
+            logger.error("NBT list entry needs a \"type\" and a \"value\" list in settings, using an empty list");
+            return toReturn;
+        }
+
+        JsonNBT type = getType(data.get("type").getAsString());
+        if (type == null) return toReturn;
+
         for (JsonElement e : data.get("value").getAsJsonArray()) {
             append(toReturn, type, e);
         }
@@ -90,7 +113,12 @@ public enum JsonNBT {
     }
 
     public static JsonNBT getType(String type) {
-        return JsonNBT.valueOf(type);
+        try {
+            return JsonNBT.valueOf(type);
+        } catch (IllegalArgumentException e) {
+            logger.error("Unknown NBT type \"{}\" in settings, skipping it", type);
+            return null;
+        }
     }
 
     public static void setCompoundEntry(NBTTagCompound nbt, String name, JsonNBT type, JsonElement data) {

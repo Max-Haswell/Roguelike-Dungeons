@@ -4,8 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import net.minecraft.init.Blocks;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+
+import greymerk.roguelike.util.Log;
 
 public class BlockCheckers extends BlockBase {
 
@@ -25,8 +29,12 @@ public class BlockCheckers extends BlockBase {
             blocks.add(BlockProvider.create(entry.getAsJsonObject()));
         }
 
-        this.fillOne = blocks.get(0);
-        this.fillTwo = blocks.get(1);
+        // A "checkers" entry needs exactly two blocks; fewer used to throw IndexOutOfBounds while loading settings.
+        if (blocks.size() < 2) {
+            Log.LOGGER.error("Block type \"checkers\" needs two blocks in settings, using air for the missing ones");
+        }
+        this.fillOne = blocks.isEmpty() ? new MetaBlock(Blocks.air) : blocks.get(0);
+        this.fillTwo = blocks.size() < 2 ? this.fillOne : blocks.get(1);
     }
 
     @Override

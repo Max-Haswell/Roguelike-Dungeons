@@ -10,6 +10,8 @@ import com.google.gson.JsonObject;
 
 import greymerk.roguelike.dungeon.IDungeonLevel;
 import greymerk.roguelike.theme.ITheme;
+import greymerk.roguelike.util.EnumLookup;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.WeightedChoice;
 import greymerk.roguelike.util.WeightedRandomizer;
 import greymerk.roguelike.worldgen.Cardinal;
@@ -33,16 +35,25 @@ public class SegmentGenerator implements ISegmentGenerator {
     }
 
     public SegmentGenerator(JsonObject json) {
-        String archType = json.get("arch").getAsString();
-        arch = Segment.valueOf(archType);
+        // "arch" and "segments" are optional now: a settings file with only one of them crashed while loading.
+        arch = json.has("arch") ? EnumLookup.get(Segment.class, json.get("arch").getAsString(), Segment.ARCH, "segment arch")
+                : Segment.ARCH;
 
         this.segments = new WeightedRandomizer<Segment>();
+
+        if (!json.has("segments") || !json.get("segments").isJsonArray()) return;
+
         JsonArray segmentList = json.get("segments").getAsJsonArray();
         for (JsonElement e : segmentList) {
+            if (!e.isJsonObject()) continue;
             JsonObject segData = e.getAsJsonObject();
-            String segType = segData.get("type").getAsString();
-            int weight = segData.get("weight").getAsInt();
-            Segment type = Segment.valueOf(segType);
+            if (!segData.has("type")) {
+                Log.LOGGER.error("Segment entry without a \"type\" in settings, skipping it");
+                continue;
+            }
+            Segment type = EnumLookup.getOrNull(Segment.class, segData.get("type").getAsString(), "segment type");
+            if (type == null) continue;
+            int weight = segData.has("weight") ? segData.get("weight").getAsInt() : 1;
             this.segments.add(new WeightedChoice<Segment>(type, weight));
         }
     }

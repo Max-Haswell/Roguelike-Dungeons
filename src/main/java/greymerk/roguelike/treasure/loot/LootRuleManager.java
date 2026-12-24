@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 import greymerk.roguelike.treasure.Treasure;
 import greymerk.roguelike.treasure.TreasureManager;
 import greymerk.roguelike.util.IWeighted;
+import greymerk.roguelike.util.EnumLookup;
 import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.WeightedRandomizer;
 
@@ -93,7 +94,9 @@ public class LootRuleManager {
 
     private void addItemsToLootPoolInLevels(JsonObject lootPool, List<Integer> levels,
             WeightedRandomizer<ItemStack> items) {
-        Treasure type = lootPool.has("type") ? Treasure.valueOf(lootPool.get("type").getAsString()) : null;
+        Treasure type = lootPool.has("type")
+                ? EnumLookup.getOrNull(Treasure.class, lootPool.get("type").getAsString(), "chest type")
+                : null;
         boolean each = require(lootPool, "each", "loot pool").getAsBoolean();
         int amount = require(lootPool, "quantity", "loot pool").getAsInt();
 

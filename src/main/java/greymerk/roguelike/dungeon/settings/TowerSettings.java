@@ -7,6 +7,7 @@ import greymerk.roguelike.dungeon.towers.Tower;
 import greymerk.roguelike.theme.ITheme;
 import greymerk.roguelike.theme.Theme;
 import greymerk.roguelike.theme.ThemeOak;
+import greymerk.roguelike.util.EnumLookup;
 
 public class TowerSettings {
 
@@ -21,7 +22,9 @@ public class TowerSettings {
     public TowerSettings(JsonElement e) {
 
         JsonObject data = e.getAsJsonObject();
-        this.tower = data.has("type") ? Tower.valueOf(data.get("type").getAsString()) : Tower.ROGUE;
+        this.tower = data.has("type")
+                ? EnumLookup.get(Tower.class, data.get("type").getAsString(), Tower.ROGUE, "tower type")
+                : Tower.ROGUE;
         this.theme = data.has("theme") ? Theme.create(data.get("theme").getAsJsonObject()) : new ThemeOak();
 
     }

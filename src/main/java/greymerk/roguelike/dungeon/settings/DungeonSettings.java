@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import greymerk.roguelike.dungeon.towers.Tower;
 import greymerk.roguelike.theme.Theme;
 import greymerk.roguelike.treasure.loot.LootRuleManager;
+import greymerk.roguelike.util.EnumLookup;
 import greymerk.roguelike.util.Log;
 import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.IWorldEditor;
@@ -53,8 +54,8 @@ public class DungeonSettings implements ISettings {
             this.overrides = new ArrayList<SettingsType>();
             JsonArray overrides = root.get("overrides").getAsJsonArray();
             for (JsonElement e : overrides) {
-                String type = e.getAsString();
-                this.overrides.add(SettingsType.valueOf(type));
+                SettingsType type = EnumLookup.getOrNull(SettingsType.class, e.getAsString(), "settings override type");
+                if (type != null) this.overrides.add(type);
             }
         }
 
