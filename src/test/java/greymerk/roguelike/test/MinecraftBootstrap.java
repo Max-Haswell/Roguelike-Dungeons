@@ -1,5 +1,7 @@
 package greymerk.roguelike.test;
 
+import java.lang.reflect.Method;
+
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -59,7 +61,10 @@ public final class MinecraftBootstrap {
             }
             for (String methodName : methodNames) {
                 try {
-                    type.getMethod(methodName).invoke(null);
+                    // getDeclaredMethod + setAccessible: func_151353_a is not public in every mapping set
+                    Method method = type.getDeclaredMethod(methodName);
+                    method.setAccessible(true);
+                    method.invoke(null);
                     return;
                 } catch (NoSuchMethodException ignored) {
                     // try the next name
