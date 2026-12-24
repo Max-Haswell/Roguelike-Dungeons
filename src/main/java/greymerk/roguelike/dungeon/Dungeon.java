@@ -74,7 +74,10 @@ public class Dungeon implements IDungeon {
             ISettings setting = getSettingsResolver().getSettings(editor, rand, location);
 
             if (setting == null) {
-                Log.LOGGER.debug("No dungeon setting available at {},{} - skipping dungeon", location.getX(), location.getZ());
+                Log.LOGGER.debug(
+                        "No dungeon setting available at {},{} - skipping dungeon",
+                        location.getX(),
+                        location.getZ());
                 return;
             }
 

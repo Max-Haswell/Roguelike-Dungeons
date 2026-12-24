@@ -91,7 +91,8 @@ public class CommandSpawnDungeon extends CommandBase {
             }
             if (ap.match(1, "list")) {
                 sender.addChatMessage(
-                        new ChatComponentText(TextFormat.apply(Dungeon.getSettingsResolver().toString(), TextFormat.GREEN)));
+                        new ChatComponentText(
+                                TextFormat.apply(Dungeon.getSettingsResolver().toString(), TextFormat.GREEN)));
                 return;
             }
 
@@ -204,7 +205,9 @@ public class CommandSpawnDungeon extends CommandBase {
                         sender.addChatMessage(
                                 new ChatComponentText(
                                         TextFormat.apply(
-                                                "Note: only " + count + " dungeons generated (limit " + MAX_NEARBY_DUNGEONS
+                                                "Note: only " + count
+                                                        + " dungeons generated (limit "
+                                                        + MAX_NEARBY_DUNGEONS
                                                         + ")",
                                                 TextFormat.GOLD)));
                     }

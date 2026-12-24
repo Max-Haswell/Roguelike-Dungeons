@@ -49,7 +49,10 @@ public class LevelGeneratorClassic implements ILevelGenerator {
         int guard = 0;
         while (!this.isDone(gNodes)) {
             if (++guard > MAX_LAYOUT_STEPS) {
-                Log.LOGGER.warn("Dungeon layout at {} did not converge after {} steps, using partial layout", start, MAX_LAYOUT_STEPS);
+                Log.LOGGER.warn(
+                        "Dungeon layout at {} did not converge after {} steps, using partial layout",
+                        start,
+                        MAX_LAYOUT_STEPS);
                 break;
             }
             this.update(gNodes);
