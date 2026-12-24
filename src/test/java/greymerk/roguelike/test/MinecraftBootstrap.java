@@ -1,20 +1,23 @@
 package greymerk.roguelike.test;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 
 /**
  * Initialises the Minecraft block and item registries for the test JVM.
  * <p>
- * In 1.7.10 the {@code Blocks} and {@code Items} classes only hold fields: the objects themselves are created and
- * registered by {@code net.minecraft.init.Bootstrap#func_151353_a()} (the static registration pass). Outside of the
- * game that pass never runs, so every block and item field stays null and the generators cannot place anything.
+ * In 1.7.10 the {@code Blocks} and {@code Items} classes only hold fields: the objects are created and registered by
+ * {@code net.minecraft.init.Bootstrap#func_151353_a()} (MCP name {@code register}). Outside of the game that pass never
+ * runs, so every block and item field stays null and the generators cannot place a single block.
  * <p>
- * The registration entry point is called reflectively: the MCP name differs between mapping sets ({@code register}
- * vs {@code func_151353_a}), and the fallback below also covers the two direct registration helpers.
+ * The entry point is called reflectively because the method is not public and its name depends on the mapping set;
+ * {@code func_151354_b()} (the "register the rest" pass) is called as well, and {@code GameData.freezeData()} gives
+ * the registries their {@code minecraft:} names, which the settings JSON relies on.
  */
 public final class MinecraftBootstrap {
 
@@ -26,51 +29,66 @@ public final class MinecraftBootstrap {
         if (initialised) return;
         initialised = true;
 
-        if (Block.blockRegistry.getObject("minecraft:stone") != null) return;
-
-        invokeFirstAvailable(
-                new String[] { "net.minecraft.init.Bootstrap" },
-                new String[] { "register", "func_151353_a" });
-
-        if (Block.blockRegistry.getObject("minecraft:stone") == null) {
-            invokeFirstAvailable(
-                    new String[] { "net.minecraft.init.Blocks" },
-                    new String[] { "registerBlocks", "func_149711_a" });
-            invokeFirstAvailable(
-                    new String[] { "net.minecraft.init.Items" },
-                    new String[] { "registerItems", "func_151394_a" });
+        if (blocksReady()) {
+            freezeNames();
+            return;
         }
 
-        if (Block.blockRegistry.getObject("minecraft:stone") == null) {
-            throw new IllegalStateException("Minecraft registries are still empty, the block bootstrap did not run");
+        invoke("net.minecraft.init.Bootstrap", "register", "func_151353_a");
+        invoke("net.minecraft.init.Bootstrap", "func_151354_b");
+
+        if (!blocksReady()) {
+            throw new IllegalStateException(
+                    "Minecraft registries are still empty: stone=" + Blocks.stone
+                            + " chest="
+                            + Blocks.chest
+                            + " stick="
+                            + Items.stick
+                            + " blockRegistry(minecraft:stone)="
+                            + Block.blockRegistry.getObject("minecraft:stone"));
         }
 
-        // touch the fields so a broken bootstrap fails here instead of deep inside the generators
-        if (Blocks.stone == null || Blocks.chest == null || Items.stick == null) {
-            throw new IllegalStateException("Minecraft bootstrap ran but the standard blocks/items are still null");
-        }
+        freezeNames();
     }
 
-    private static void invokeFirstAvailable(String[] classNames, String[] methodNames) {
-        for (String className : classNames) {
-            Class<?> type;
+    private static boolean blocksReady() {
+        return Blocks.stone != null && Blocks.chest != null && Items.stick != null;
+    }
+
+    /** Gives the registries their "minecraft:" names; the mod looks blocks and items up by name in its JSON files. */
+    private static void freezeNames() {
+        if (Block.blockRegistry.getObject("minecraft:stone") != null
+                && Item.itemRegistry.getObject("minecraft:stick") != null) {
+            return;
+        }
+
+        invoke("cpw.mods.fml.common.registry.GameData", "freezeData");
+    }
+
+    private static void invoke(String className, String... methodNames) {
+        Class<?> type;
+        try {
+            type = Class.forName(className);
+        } catch (Throwable t) {
+            return;
+        }
+
+        for (String methodName : methodNames) {
+            Method method;
             try {
-                type = Class.forName(className);
-            } catch (ClassNotFoundException e) {
+                method = type.getDeclaredMethod(methodName);
+            } catch (NoSuchMethodException ignored) {
                 continue;
             }
-            for (String methodName : methodNames) {
-                try {
-                    // getDeclaredMethod + setAccessible: func_151353_a is not public in every mapping set
-                    Method method = type.getDeclaredMethod(methodName);
-                    method.setAccessible(true);
-                    method.invoke(null);
-                    return;
-                } catch (NoSuchMethodException ignored) {
-                    // try the next name
-                } catch (Exception e) {
-                    throw new IllegalStateException("Failed to run " + className + "." + methodName, e);
-                }
+
+            if (!Modifier.isStatic(method.getModifiers())) continue;
+
+            try {
+                method.setAccessible(true);
+                method.invoke(null);
+                return;
+            } catch (Throwable t) {
+                // A failing helper is not fatal by itself: ensure() verifies the registries afterwards.
             }
         }
     }
