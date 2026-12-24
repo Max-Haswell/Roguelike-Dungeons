@@ -10,7 +10,7 @@ import org.junit.Test;
 
 import greymerk.roguelike.worldgen.Cardinal;
 
-public class CardinalTest {
+public class CardinalTest extends MinecraftTest {
 
     @Test
     public void reverseIsAnInvolution() {
@@ -23,7 +23,7 @@ public class CardinalTest {
     public void leftAndRightAreOpposites() {
         for (Cardinal dir : Cardinal.directions) {
             assertEquals(Cardinal.right(dir), Cardinal.reverse(Cardinal.left(dir)));
-            assertEquals(dir, Cardinal.reverse(Cardinal.right(dir)));
+            assertEquals(Cardinal.left(dir), Cardinal.reverse(Cardinal.right(dir)));
             assertNotEquals(dir, Cardinal.left(dir));
             assertNotEquals(dir, Cardinal.right(dir));
         }

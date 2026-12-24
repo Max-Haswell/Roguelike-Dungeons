@@ -24,7 +24,7 @@ import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.MetaBlock;
 import greymerk.roguelike.worldgen.blocks.BlockType;
 
-public class LootTest {
+public class LootTest extends MinecraftTest {
 
     private final Random rand = new Random(7L);
 

@@ -11,7 +11,7 @@ import org.junit.Test;
 import greymerk.roguelike.util.mst.Edge;
 import greymerk.roguelike.util.mst.MinimumSpanningTree;
 
-public class MinimumSpanningTreeTest {
+public class MinimumSpanningTreeTest extends MinecraftTest {
 
     private static final int SIZE = 7;
     private static final int EDGE_LENGTH = 17;

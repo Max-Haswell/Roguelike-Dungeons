@@ -9,7 +9,7 @@ import org.junit.Test;
 
 import greymerk.roguelike.config.ConfigurationProvider;
 
-public class ConfigProviderTest {
+public class ConfigProviderTest extends MinecraftTest {
 
     private final ConfigurationProvider provider = new ConfigurationProvider() {};
 

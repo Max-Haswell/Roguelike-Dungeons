@@ -13,7 +13,7 @@ import greymerk.roguelike.dungeon.base.IDungeonRoom;
 import greymerk.roguelike.dungeon.rooms.DungeonCorner;
 import greymerk.roguelike.dungeon.rooms.DungeonStorage;
 
-public class DungeonFactoryTest {
+public class DungeonFactoryTest extends MinecraftTest {
 
     private final Random rand = new Random(3L);
 

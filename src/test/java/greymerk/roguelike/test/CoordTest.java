@@ -9,7 +9,7 @@ import org.junit.Test;
 import greymerk.roguelike.worldgen.Cardinal;
 import greymerk.roguelike.worldgen.Coord;
 
-public class CoordTest {
+public class CoordTest extends MinecraftTest {
 
     @Test
     public void subDoesNotMixAxes() {
@@ -63,7 +63,7 @@ public class CoordTest {
         copy.add(Cardinal.UP);
 
         assertEquals(2, original.getY());
-        assertEquals(4, copy.getY());
+        assertEquals(3, copy.getY());
     }
 
     @Test

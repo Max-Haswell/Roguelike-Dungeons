@@ -12,7 +12,7 @@ import org.junit.Test;
  * Temporary diagnostic: reports what the Minecraft registries look like inside the test JVM. Fails on purpose so the
  * values show up in the check-run annotations.
  */
-public class DiagnosticsTest {
+public class DiagnosticsTest extends MinecraftTest {
 
     @Test
     public void reportRegistryState() {

@@ -17,7 +17,7 @@ import greymerk.roguelike.worldgen.blocks.BlockType;
 import greymerk.roguelike.worldgen.shapes.RectHollow;
 import greymerk.roguelike.worldgen.shapes.RectSolid;
 
-public class ShapeTest {
+public class ShapeTest extends MinecraftTest {
 
     private final Random rand = new Random(1L);
 

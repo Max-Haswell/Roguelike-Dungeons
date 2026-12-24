@@ -28,7 +28,7 @@ import greymerk.roguelike.worldgen.Coord;
  * Every test has a timeout - a regression that makes the layout loop spin forever (the class of bug fixed in v1)
  * fails here instead of hanging a server.
  */
-public class LevelGeneratorSmokeTest {
+public class LevelGeneratorSmokeTest extends MinecraftTest {
 
     private static final int START_Y = 50;
 
