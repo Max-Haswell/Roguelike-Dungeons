@@ -53,6 +53,11 @@ public final class MinecraftBootstrap {
         freezeNames();
     }
 
+    /** Diagnostic helper: runs the registration pass without verifying anything. */
+    static void attemptBootstrapOnly() {
+        invoke("net.minecraft.init.Bootstrap", "register", "func_151353_a");
+    }
+
     private static boolean blocksReady() {
         return Blocks.stone != null && Blocks.chest != null && Items.stick != null;
     }
