@@ -49,7 +49,7 @@ GTNewHorizons). Мод добавляет в мир процедурно ген�
 
 ## Релизы
 
-Текущий релиз: [v1](https://github.com/Max-Haswell/Roguelike-Dungeons/releases/tag/v1).
+Текущий релиз: [v1.1](https://github.com/Max-Haswell/Roguelike-Dungeons/releases/tag/v1.1).
 
 Версия мода берётся из имени git-тега: на теге GitHub Actions выполняет `assemble` и создаёт релиз.
 В релиз попадает ровно один файл — игровой jar `Roguelike.Dungeons-<тег>.jar`; `-dev.jar` и `-sources.jar`
