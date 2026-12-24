@@ -33,7 +33,7 @@ public class ShapeTest extends MinecraftTest {
     @Test
     public void singleBlockAndFlatBoxesWork() {
         assertEquals(1, new RectSolid(new Coord(4, 5, 6), new Coord(4, 5, 6)).get().size());
-        assertEquals(9, new RectSolid(new Coord(0, 7, 0), new Coord(0, 7, 2)).get().size());
+        assertEquals(3, new RectSolid(new Coord(0, 7, 0), new Coord(0, 7, 2)).get().size());
         assertEquals(9, new RectSolid(new Coord(0, 7, 0), new Coord(2, 7, 2)).get().size());
     }
 
