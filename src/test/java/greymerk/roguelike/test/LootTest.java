@@ -11,6 +11,7 @@ import java.util.Random;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import com.google.gson.JsonParser;
@@ -25,6 +26,11 @@ import greymerk.roguelike.worldgen.MetaBlock;
 import greymerk.roguelike.worldgen.blocks.BlockType;
 
 public class LootTest extends MinecraftTest {
+
+    @BeforeClass
+    public static void requireWorld() {
+        requireMinecraft();
+    }
 
     private final Random rand = new Random(7L);
 

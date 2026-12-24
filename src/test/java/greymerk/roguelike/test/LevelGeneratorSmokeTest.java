@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.Random;
 
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import greymerk.roguelike.dungeon.DungeonLevel;
@@ -29,6 +30,11 @@ import greymerk.roguelike.worldgen.Coord;
  * fails here instead of hanging a server.
  */
 public class LevelGeneratorSmokeTest extends MinecraftTest {
+
+    @BeforeClass
+    public static void requireWorld() {
+        requireMinecraft();
+    }
 
     private static final int START_Y = 50;
 

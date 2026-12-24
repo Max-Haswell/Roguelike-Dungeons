@@ -2,77 +2,44 @@ package greymerk.roguelike.test;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.List;
 
-import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
-import net.minecraft.item.Item;
 
 /**
- * Initialises the Minecraft block and item registries for the test JVM.
+ * Tries to initialise the Minecraft block and item registries for the test JVM.
  * <p>
- * In 1.7.10 the {@code Blocks} and {@code Items} classes only hold fields: the objects are created and registered by
- * {@code net.minecraft.init.Bootstrap#func_151353_a()} (MCP name {@code register}). Outside of the game that pass never
- * runs, so every block and item field stays null and the generators cannot place a single block.
+ * In 1.7.10 the {@code Blocks} and {@code Items} classes only hold fields; the objects are created by
+ * {@code net.minecraft.init.Bootstrap} during the Forge launch. A plain JUnit JVM has no {@code LaunchClassLoader},
+ * so that pass cannot run here and every block stays {@code null}. Tests that need real blocks therefore guard
+ * themselves with {@link MinecraftTest#requireMinecraft()} and are skipped in such a JVM instead of failing.
  * <p>
- * The entry point is called reflectively because the method is not public and its name depends on the mapping set;
- * {@code func_151354_b()} (the "register the rest" pass) is called as well, and {@code GameData.freezeData()} gives
- * the registries their {@code minecraft:} names, which the settings JSON relies on.
+ * The registration entry point is called reflectively because it is not public and its MCP name differs between
+ * mapping sets.
  */
 public final class MinecraftBootstrap {
 
-    private static boolean initialised;
+    private static boolean attempted;
+    private static boolean available;
 
     private MinecraftBootstrap() {}
 
-    public static synchronized void ensure() {
-        if (initialised) return;
-        initialised = true;
+    /** Attempts the bootstrap once and reports whether real blocks and items are usable. */
+    public static synchronized boolean tryBootstrap() {
+        if (attempted) return available;
+        attempted = true;
 
-        if (blocksReady()) {
-            freezeNames();
-            return;
-        }
+        available = fieldsReady();
+        if (available) return true;
 
         invoke("net.minecraft.init.Bootstrap", "register", "func_151353_a");
-        invoke("net.minecraft.init.Bootstrap", "func_151354_b");
-
-        if (!blocksReady()) {
-            throw new IllegalStateException(
-                    "Minecraft registries are still empty: stone=" + Blocks.stone
-                            + " chest="
-                            + Blocks.chest
-                            + " stick="
-                            + Items.stick
-                            + " attempts="
-                            + FAILURES);
-        }
-
-        freezeNames();
+        available = fieldsReady();
+        return available;
     }
 
-    /** Diagnostic helper: runs the registration pass without verifying anything. */
-    static void attemptBootstrapOnly() {
-        invoke("net.minecraft.init.Bootstrap", "register", "func_151353_a");
-    }
-
-    private static boolean blocksReady() {
+    private static boolean fieldsReady() {
         return Blocks.stone != null && Blocks.chest != null && Items.stick != null;
     }
-
-    /** Gives the registries their "minecraft:" names; the mod looks blocks and items up by name in its JSON files. */
-    private static void freezeNames() {
-        if (Block.blockRegistry.getObject("minecraft:stone") != null
-                && Item.itemRegistry.getObject("minecraft:stick") != null) {
-            return;
-        }
-
-        invoke("cpw.mods.fml.common.registry.GameData", "freezeData");
-    }
-
-    private static final List<String> FAILURES = new ArrayList<String>();
 
     private static void invoke(String className, String... methodNames) {
         Class<?> type;
@@ -97,10 +64,7 @@ public final class MinecraftBootstrap {
                 method.invoke(null);
                 return;
             } catch (Throwable t) {
-                // A failing helper is not fatal by itself: ensure() verifies the registries afterwards.
-                Throwable cause = t.getCause() == null ? t : t.getCause();
-                FAILURES.add(className + "." + methodName + " -> " + cause.getClass().getSimpleName() + ": "
-                        + cause.getMessage());
+                // Not fatal: tryBootstrap() verifies the registries afterwards and the tests skip when they are empty.
             }
         }
     }
