@@ -127,7 +127,7 @@ public class DungeonStorage extends DungeonBase {
         }
 
         List<Coord> spaces = new ArrayList<Coord>(chestSpaces);
-        Collections.shuffle(spaces);
+        Collections.shuffle(spaces, rand);
         Treasure.generate(editor, rand, spaces.remove(0), Treasure.SUPPLIES, settings.getDifficulty(origin));
         Treasure.generate(editor, rand, spaces.remove(0), Treasure.BLOCKS, settings.getDifficulty(origin));
         return true;

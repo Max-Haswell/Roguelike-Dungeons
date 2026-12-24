@@ -1,5 +1,7 @@
 package greymerk.roguelike.dungeon.settings;
 
+import java.util.Random;
+
 import com.google.gson.JsonObject;
 
 import greymerk.roguelike.config.RogueConfig;
@@ -7,13 +9,16 @@ import greymerk.roguelike.dungeon.Dungeon;
 import greymerk.roguelike.dungeon.LevelGenerator;
 import greymerk.roguelike.dungeon.base.DungeonFactory;
 import greymerk.roguelike.dungeon.base.IDungeonFactory;
+import greymerk.roguelike.dungeon.base.IDungeonRoom;
 import greymerk.roguelike.dungeon.base.SecretFactory;
 import greymerk.roguelike.dungeon.segment.ISegmentGenerator;
 import greymerk.roguelike.dungeon.segment.SegmentGenerator;
 import greymerk.roguelike.theme.ITheme;
 import greymerk.roguelike.theme.Theme;
 import greymerk.roguelike.util.Log;
+import greymerk.roguelike.worldgen.Cardinal;
 import greymerk.roguelike.worldgen.Coord;
+import greymerk.roguelike.worldgen.IWorldEditor;
 import greymerk.roguelike.worldgen.SpawnerSettings;
 
 public class LevelSettings {
@@ -213,6 +218,19 @@ public class LevelSettings {
 
     public SecretFactory getSecrets() {
         return secrets;
+    }
+
+    /**
+     * Generates a secret room for this level, or returns null when the level has no secret settings.
+     * <p>
+     * A settings file that lists {@code "overrides": ["SECRETS"]} without providing a {@code secrets} block leaves this
+     * level with no factory; segment parts used to call {@code getSecrets().genRoom(...)} and NPE in the middle of the
+     * tunnel, which aborted the rest of the level.
+     */
+    public IDungeonRoom generateSecretRoom(IWorldEditor editor, Random rand, Cardinal dir, Coord pos) {
+        SecretFactory factory = this.secrets;
+        if (factory == null) return null;
+        return factory.genRoom(editor, rand, this, dir, pos);
     }
 
     public void setSecrets(SecretFactory secrets) {

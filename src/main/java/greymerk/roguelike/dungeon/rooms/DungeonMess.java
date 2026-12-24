@@ -100,7 +100,7 @@ public class DungeonMess extends DungeonBase {
             }
         }
 
-        Collections.shuffle(nonDoors);
+        Collections.shuffle(nonDoors, rand);
 
         switch (nonDoors.size()) {
             // A room with four open sides used to hit "default" and stay completely empty.

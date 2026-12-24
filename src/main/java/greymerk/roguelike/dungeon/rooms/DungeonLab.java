@@ -80,7 +80,8 @@ public class DungeonLab extends DungeonBase {
         // outer walls
         RectSolid.fill(editor, rand, new Coord(x - 8, y, z - 7), new Coord(x - 8, y + 3, z - 7), blocks);
         RectSolid.fill(editor, rand, new Coord(x + 8, y, z - 7), new Coord(x + 8, y + 3, z - 7), blocks);
-        RectSolid.fill(editor, rand, new Coord(x + 8, y, z - 7), new Coord(x + 8, y + 3, z - 7), blocks);
+        // Second copy of the line above: the +Z corner post was never built.
+        RectSolid.fill(editor, rand, new Coord(x + 8, y, z + 7), new Coord(x + 8, y + 3, z + 7), blocks);
 
         IBlockFactory backWalls = theme.getSecondaryWall();
 

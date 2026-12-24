@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Random;
 
 import greymerk.roguelike.dungeon.base.IDungeonRoom;
+import greymerk.roguelike.dungeon.segment.ISegmentGenerator;
 import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.mst.Edge;
 import greymerk.roguelike.util.mst.MinimumSpanningTree;
@@ -121,9 +122,12 @@ public class LevelGeneratorMST implements ILevelGenerator {
             toGenerate.generate(editor, rand, this.level.getSettings(), node.getEntrances(), node.getPosition());
         }
 
-        for (DungeonTunnel tunnel : this.tunnels) {
-            for (Coord c : tunnel) {
-                this.level.getSettings().getSegments().genSegment(editor, rand, this.level, tunnel.getDirection(), c);
+        ISegmentGenerator segGen = this.level.getSettings().getSegments();
+        if (segGen != null) {
+            for (DungeonTunnel tunnel : this.tunnels) {
+                for (Coord c : tunnel) {
+                    segGen.genSegment(editor, rand, this.level, tunnel.getDirection(), c);
+                }
             }
         }
 

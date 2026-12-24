@@ -197,7 +197,9 @@ public class DungeonFirework extends DungeonBase {
             if (editor.getBlock(top).getMaterial().isSolid()) break;
         }
 
-        if (top.getY() >= 100) return;
+        // top starts at y = 80 and only moves down, so ">= 100" could never be true. The real failure case is
+        // reaching the room floor without finding a solid ceiling above it.
+        if (top.getY() <= pos.getY()) return;
 
         Coord start = new Coord(cursor);
         start.add(Cardinal.UP);

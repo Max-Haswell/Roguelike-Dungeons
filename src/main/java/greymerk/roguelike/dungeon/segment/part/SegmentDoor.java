@@ -4,7 +4,6 @@ import java.util.Random;
 
 import greymerk.roguelike.dungeon.IDungeonLevel;
 import greymerk.roguelike.dungeon.base.IDungeonRoom;
-import greymerk.roguelike.dungeon.base.SecretFactory;
 import greymerk.roguelike.theme.ITheme;
 import greymerk.roguelike.worldgen.Cardinal;
 import greymerk.roguelike.worldgen.Coord;
@@ -38,8 +37,7 @@ public class SegmentDoor extends SegmentBase {
         end.add(Cardinal.UP, 2);
         RectSolid.fill(editor, rand, start, end, air);
 
-        SecretFactory secrets = level.getSettings().getSecrets();
-        IDungeonRoom room = secrets.genRoom(editor, rand, level.getSettings(), dir, new Coord(origin));
+        IDungeonRoom room = level.getSettings().generateSecretRoom(editor, rand, dir, new Coord(origin));
 
         start.add(dir, 1);
         end.add(dir, 1);

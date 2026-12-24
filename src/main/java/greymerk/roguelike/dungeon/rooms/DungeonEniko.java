@@ -96,7 +96,7 @@ public class DungeonEniko extends DungeonBase {
 
         Spawner.generate(editor, rand, settings, origin);
 
-        Collections.shuffle(chests);
+        Collections.shuffle(chests, rand);
         Treasure.generate(editor, rand, chests.remove(0), settings.getDifficulty(origin), false);
 
         return true;

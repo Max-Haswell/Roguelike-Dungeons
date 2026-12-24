@@ -2,7 +2,6 @@ package greymerk.roguelike.dungeon.segment.part;
 
 import java.util.Random;
 
-import greymerk.roguelike.dungeon.Dungeon;
 import greymerk.roguelike.dungeon.IDungeonLevel;
 import greymerk.roguelike.theme.ITheme;
 import greymerk.roguelike.treasure.Treasure;
@@ -70,8 +69,11 @@ public class SegmentChest extends SegmentBase {
 
         if (editor.isAirBlock(below)) return;
 
-        boolean trapped = Dungeon.getLevel(origin.getY()) == 3 && rand.nextInt(3) == 0;
-        Treasure.generate(editor, rand, shelf, Dungeon.getLevel(origin.getY()), trapped);
+        // Rooms ask the level settings for their difficulty; using Dungeon.getLevel here ignored a custom "diff"
+        // and gave every segment chest the depth-based level instead.
+        int levelDiff = level.getSettings().getDifficulty(origin);
+        boolean trapped = levelDiff == 3 && rand.nextInt(3) == 0;
+        Treasure.generate(editor, rand, shelf, levelDiff, trapped);
         if (trapped) {
             BlockType.get(BlockType.TNT).set(editor, new Coord(shelf.getX(), shelf.getY() - 2, shelf.getZ()));
             if (rand.nextBoolean())

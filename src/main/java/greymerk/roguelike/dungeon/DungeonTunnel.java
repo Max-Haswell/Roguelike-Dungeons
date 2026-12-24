@@ -108,6 +108,8 @@ public class DungeonTunnel implements Iterable<Coord> {
     public void genSegments(IWorldEditor editor, Random rand, IDungeonLevel level) {
         LevelSettings settings = level.getSettings();
         ISegmentGenerator segGen = settings.getSegments();
+        // A level without segment settings simply has no decoration; the old code NPE'd here.
+        if (segGen == null) return;
         for (Coord c : this) {
             this.segments.addAll(segGen.genSegment(editor, rand, level, dir, c));
         }
