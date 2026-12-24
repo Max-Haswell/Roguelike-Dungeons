@@ -73,6 +73,25 @@ git push origin refs/tags/v1.1        # запускает workflow "Release tag
   приложить к релизу. Публикации в Maven/Modrinth/CurseForge в нём нет — при необходимости добавим.
 * `acceptableRemoteVersions = "*"`, зависимостей и API-пакета нет — строка версии свободна, другие моды на неё не опираются.
 
+## Тесты
+
+```bash
+./gradlew test        # headless-тесты, отчёт в build/reports/tests/test/index.html
+```
+
+`src/test` содержит headless-стенд: `InMemoryWorldEditor` хранит мир в `HashMap` и повторяет семантику
+`WorldEditor` (высота постройки, `fillAir`/`replaceSolid`, сундуки и спавнеры с tile entity). На нём работают
+smoke-тесты генераторов (`LevelGeneratorSmokeTest`), формы (`RectHollow`/`RectSolid`), лут и сундуки, MST и
+фабрика комнат.
+
+Часть тестов требует инициализированных реестров Minecraft (реальные `Blocks`/`Items`). В 1.7.10 они создаются
+в `net.minecraft.init.Bootstrap` во время запуска Forge, поэтому в обычной JUnit-JVM такие тесты помечаются
+skipped (`MinecraftTest.requireMinecraft()`), а не падают. Чистая логика (`Coord`, `Cardinal`, формы-итераторы,
+парсер конфига, MST, фабрика комнат) проверяется всегда.
+
+CI (`.github/workflows/build-and-test.yml`) собирает мод и гоняет тесты на каждый пуш в любую ветку; итог и
+падения публикуются аннотациями check-run.
+
 ## Известные ограничения
 
 * Генерация подземелья — тяжёлая синхронная операция. С `deferDungeonGeneration` она выполняется по одному
