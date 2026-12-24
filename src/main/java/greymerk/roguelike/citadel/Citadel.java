@@ -22,9 +22,8 @@ public class Citadel {
     }
 
     public static Random getRandom(IWorldEditor editor, int x, int z) {
-        long seed = editor.getSeed() * x * z;
-        Random rand = new Random();
-        rand.setSeed(seed);
-        return rand;
+        // Same coordinate mixing as Dungeon.getRandom: seed * x * z collapsed to 0 on the axes.
+        long seed = editor.getSeed() + 341873128712L * x + 132897987541L * z;
+        return new Random(seed);
     }
 }

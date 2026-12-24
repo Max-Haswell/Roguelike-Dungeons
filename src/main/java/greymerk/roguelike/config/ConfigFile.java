@@ -1,8 +1,10 @@
 package greymerk.roguelike.config;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Provides configuration information from a file.
@@ -23,43 +25,28 @@ public class ConfigFile extends ConfigurationProvider {
         this.filename = filename;
         this.parser = parser;
 
-        // Open a stream to the file-in-question
-        FileInputStream stream;
-        try {
+        File file = new File(filename);
 
-            stream = new FileInputStream(filename);
+        // If the file could not be opened, we just keep an empty set of configurations.
+        if (!file.exists() || !file.isFile()) return;
 
-        } catch (Exception e) {
+        // The reader used to be leaked on every reload (and on every game start).
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
 
-            // If the file could not be opened,
-            // we just create an empty set of
-            // configurations
-            return;
+            // Loop until all settings have been extracted
+            for (;;) {
 
+                // Attempt to extract setting
+                Configuration config = parser.Parse(reader);
+
+                // If setting could not be extracted, the file is done, break
+                if (config == null) break;
+
+                // We extracted a setting, insert it into the hash map
+                kvp.put(config.Key, config.Value);
+            }
         }
-
-        // Create an input stream reader
-        // to read from the specified file
-        // stream
-        BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
-
-        // Loop until all settings have
-        // been extracted
-        for (;;) {
-
-            // Attempt to extract setting
-            Configuration config = parser.Parse(reader);
-
-            // If setting could not be extracted,
-            // the file is done, break
-            if (config == null) break;
-
-            // We extracted a setting, insert it
-            // into the hash map
-            kvp.put(config.Key, config.Value);
-
-        }
-
     }
 
     /**

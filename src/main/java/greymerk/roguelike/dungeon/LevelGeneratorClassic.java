@@ -7,11 +7,17 @@ import java.util.Random;
 
 import greymerk.roguelike.dungeon.base.IDungeonRoom;
 import greymerk.roguelike.dungeon.settings.LevelSettings;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.worldgen.Cardinal;
 import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.IWorldEditor;
 
 public class LevelGeneratorClassic implements ILevelGenerator {
+
+    /** Safety net for the layout loop: a reasonable layout needs far fewer steps than this. */
+    private static final int MAX_LAYOUT_STEPS = 10000;
+    /** Safety net for the "pick the farthest node" loop. */
+    private static final int END_SEARCH_ATTEMPTS = 1000;
 
     private IWorldEditor editor;
     private Random rand;
@@ -39,7 +45,13 @@ public class LevelGeneratorClassic implements ILevelGenerator {
                 start);
         gNodes.add(startNode);
 
+        // Hard iteration guard: the layout must never be able to hang the server thread, whatever the settings say.
+        int guard = 0;
         while (!this.isDone(gNodes)) {
+            if (++guard > MAX_LAYOUT_STEPS) {
+                Log.LOGGER.warn("Dungeon layout at {} did not converge after {} steps, using partial layout", start, MAX_LAYOUT_STEPS);
+                break;
+            }
             this.update(gNodes);
         }
 
@@ -58,12 +70,17 @@ public class LevelGeneratorClassic implements ILevelGenerator {
             this.tunnels.addAll(n.createTunnels(editor));
         }
 
-        int attempts = 0;
-
-        do {
-            end = this.nodes.get(rand.nextInt(this.nodes.size()));
-            attempts++;
-        } while (end == startDungeonNode || end.getPosition().distance(start) > (16 + attempts * 2));
+        // A one-node graph (numRooms <= 1, range <= 0 or a failed layout) used to make this loop spin forever.
+        if (this.nodes.size() < 2) {
+            end = startDungeonNode;
+        } else {
+            int attempts = 0;
+            do {
+                end = this.nodes.get(rand.nextInt(this.nodes.size()));
+                attempts++;
+            } while ((end == startDungeonNode || end.getPosition().distance(start) > (16 + attempts * 2))
+                    && attempts < END_SEARCH_ATTEMPTS);
+        }
 
         for (DungeonTunnel t : this.getTunnels()) {
             t.construct(editor, rand, this.level.getSettings());
@@ -84,7 +101,14 @@ public class LevelGeneratorClassic implements ILevelGenerator {
             }
 
             // TODO: Find way to check available space when picking room
-            IDungeonRoom toGenerate = this.level.getSettings().getRooms().get(rand);
+            IDungeonRoom toGenerate = this.level.getSettings().getRooms() == null ? null
+                    : this.level.getSettings().getRooms().get(rand);
+
+            if (toGenerate == null) {
+                Log.LOGGER.warn("No room available for level settings at {}, skipping node", node.getPosition());
+                continue;
+            }
+
             node.setDungeon(toGenerate);
             toGenerate.generate(editor, rand, this.level.getSettings(), node.getEntrances(), node.getPosition());
         }
@@ -119,7 +143,7 @@ public class LevelGeneratorClassic implements ILevelGenerator {
     }
 
     private boolean full(List<Node> nodes) {
-        return nodes.size() >= this.level.getSettings().getNumRooms();
+        return nodes.size() >= Math.max(LevelSettings.MIN_NUM_ROOMS, this.level.getSettings().getNumRooms());
     }
 
     public void spawnNode(List<Node> nodes, Tunneler tunneler) {
@@ -173,7 +197,8 @@ public class LevelGeneratorClassic implements ILevelGenerator {
             this.generator = generator;
             this.start = new Coord(start);
             this.end = new Coord(start);
-            this.extend = settings.getScatter() * 2;
+            // rand.nextInt(0) throws, so never allow a zero length budget.
+            this.extend = Math.max(1, settings.getScatter() * 2);
         }
 
         public void update(List<Node> nodes) {
@@ -181,7 +206,7 @@ public class LevelGeneratorClassic implements ILevelGenerator {
                 return;
             }
 
-            if (this.generator.hasNearbyNode(nodes, end, settings.getScatter())) {
+            if (this.generator.hasNearbyNode(nodes, end, Math.max(LevelSettings.MIN_SCATTER, settings.getScatter()))) {
                 end.add(dir);
             } else {
                 if (rand.nextInt(extend) == 0) {

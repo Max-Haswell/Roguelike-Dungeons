@@ -17,10 +17,23 @@ import greymerk.roguelike.worldgen.SpawnerSettings;
 
 public class LevelSettings {
 
+    /** A level needs at least a start node and one more node, otherwise the layout generator cannot terminate. */
+    public static final int MIN_NUM_ROOMS = 2;
+    public static final int MIN_RANGE = 8;
+    public static final int MIN_SCATTER = 1;
+
     private int numRooms;
     private int range;
     private int scatter;
     private int levelDifficulty;
+
+    // Tracks whether a value was actually specified by a setting/JSON file. Without this the merge below had to
+    // guess by comparing the value against the global config, which made it impossible to explicitly set a value
+    // equal to the config default (and read the config on every merge).
+    private boolean numRoomsSet;
+    private boolean rangeSet;
+    private boolean scatterSet;
+
     private DungeonFactory rooms;
     private SecretFactory secrets;
     private ITheme theme;
@@ -29,9 +42,9 @@ public class LevelSettings {
     private LevelGenerator generator;
 
     public LevelSettings() {
-        numRooms = RogueConfig.getInt(RogueConfig.LEVELMAXROOMS);
-        range = RogueConfig.getInt(RogueConfig.LEVELRANGE);
-        scatter = RogueConfig.getInt(RogueConfig.LEVELSCATTER);
+        numRooms = Math.max(MIN_NUM_ROOMS, RogueConfig.getInt(RogueConfig.LEVELMAXROOMS));
+        range = Math.max(MIN_RANGE, RogueConfig.getInt(RogueConfig.LEVELRANGE));
+        scatter = Math.max(MIN_SCATTER, RogueConfig.getInt(RogueConfig.LEVELSCATTER));
         levelDifficulty = -1;
     }
 
@@ -39,6 +52,9 @@ public class LevelSettings {
         this.numRooms = toCopy.numRooms;
         this.range = toCopy.range;
         this.scatter = toCopy.scatter;
+        this.numRoomsSet = toCopy.numRoomsSet;
+        this.rangeSet = toCopy.rangeSet;
+        this.scatterSet = toCopy.scatterSet;
         this.levelDifficulty = toCopy.levelDifficulty;
         this.rooms = toCopy.rooms != null ? new DungeonFactory(toCopy.rooms) : null;
         this.secrets = toCopy.secrets != null ? new SecretFactory(toCopy.secrets) : null;
@@ -50,14 +66,12 @@ public class LevelSettings {
 
     public LevelSettings(LevelSettings base, LevelSettings override) {
 
-        this.numRooms = override.numRooms != base.numRooms
-                && override.numRooms != RogueConfig.getInt(RogueConfig.LEVELMAXROOMS) ? override.numRooms
-                        : base.numRooms;
-        this.range = override.range != base.range && override.range != RogueConfig.getInt(RogueConfig.LEVELRANGE)
-                ? override.range
-                : base.range;
-        this.scatter = override.scatter != base.scatter
-                && override.scatter != RogueConfig.getInt(RogueConfig.LEVELSCATTER) ? override.scatter : base.scatter;
+        this.numRooms = override.numRoomsSet ? override.numRooms : base.numRooms;
+        this.range = override.rangeSet ? override.range : base.range;
+        this.scatter = override.scatterSet ? override.scatter : base.scatter;
+        this.numRoomsSet = override.numRoomsSet || base.numRoomsSet;
+        this.rangeSet = override.rangeSet || base.rangeSet;
+        this.scatterSet = override.scatterSet || base.scatterSet;
 
         this.levelDifficulty = (base.levelDifficulty != override.levelDifficulty && override.levelDifficulty != -1)
                 || base.levelDifficulty == -1 ? override.levelDifficulty : base.levelDifficulty;
@@ -83,11 +97,15 @@ public class LevelSettings {
     }
 
     public LevelSettings(JsonObject data) {
-        this.numRooms = data.has("numRooms") ? data.get("numRooms").getAsInt()
-                : RogueConfig.getInt(RogueConfig.LEVELMAXROOMS);
-        this.range = data.has("range") ? data.get("range").getAsInt() : RogueConfig.getInt(RogueConfig.LEVELRANGE);
-        this.scatter = data.has("scatter") ? data.get("scatter").getAsInt()
-                : RogueConfig.getInt(RogueConfig.LEVELSCATTER);
+        this.numRooms = data.has("numRooms") ? clampNumRooms(data.get("numRooms").getAsInt())
+                : Math.max(MIN_NUM_ROOMS, RogueConfig.getInt(RogueConfig.LEVELMAXROOMS));
+        this.range = data.has("range") ? clampRange(data.get("range").getAsInt())
+                : Math.max(MIN_RANGE, RogueConfig.getInt(RogueConfig.LEVELRANGE));
+        this.scatter = data.has("scatter") ? clampScatter(data.get("scatter").getAsInt())
+                : Math.max(MIN_SCATTER, RogueConfig.getInt(RogueConfig.LEVELSCATTER));
+        this.numRoomsSet = data.has("numRooms");
+        this.rangeSet = data.has("range");
+        this.scatterSet = data.has("scatter");
         this.levelDifficulty = data.has("diff") ? data.get("diff").getAsInt() : -1;
         this.rooms = data.has("rooms") ? new DungeonFactory(data.get("rooms").getAsJsonArray()) : null;
         this.secrets = data.has("secrets") ? new SecretFactory(data.get("secrets").getAsJsonArray()) : null;
@@ -115,7 +133,8 @@ public class LevelSettings {
     }
 
     public void setScatter(int scatter) {
-        this.scatter = scatter;
+        this.scatter = clampScatter(scatter);
+        this.scatterSet = true;
     }
 
     public int getNumRooms() {
@@ -123,7 +142,20 @@ public class LevelSettings {
     }
 
     public void setNumRooms(int num) {
-        numRooms = num;
+        numRooms = clampNumRooms(num);
+        numRoomsSet = true;
+    }
+
+    private static int clampNumRooms(int num) {
+        return Math.max(MIN_NUM_ROOMS, num);
+    }
+
+    private static int clampRange(int value) {
+        return Math.max(MIN_RANGE, value);
+    }
+
+    private static int clampScatter(int value) {
+        return Math.max(MIN_SCATTER, value);
     }
 
     public int getDifficulty(Coord pos) {
@@ -184,6 +216,7 @@ public class LevelSettings {
     }
 
     public void setRange(int range) {
-        this.range = range;
+        this.range = clampRange(range);
+        this.rangeSet = true;
     }
 }

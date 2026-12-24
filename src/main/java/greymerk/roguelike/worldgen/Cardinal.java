@@ -11,7 +11,7 @@ public enum Cardinal {
     UP,
     DOWN;
 
-    public static Cardinal[] directions = { NORTH, EAST, SOUTH, WEST };
+    public static final Cardinal[] directions = { NORTH, EAST, SOUTH, WEST };
 
     public static Cardinal reverse(Cardinal dir) {
         switch (dir) {

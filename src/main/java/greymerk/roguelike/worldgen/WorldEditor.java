@@ -13,6 +13,7 @@ import net.minecraft.world.biome.BiomeGenBase;
 
 import greymerk.roguelike.treasure.ITreasureChest;
 import greymerk.roguelike.treasure.TreasureManager;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.worldgen.shapes.RectSolid;
 
 public class WorldEditor implements IWorldEditor {
@@ -27,23 +28,35 @@ public class WorldEditor implements IWorldEditor {
         this.chests = new TreasureManager();
     }
 
+    @Override
     public boolean setBlock(Coord pos, MetaBlock block, boolean fillAir, boolean replaceSolid) {
 
-        MetaBlock currentBlock = getBlock(pos);
+        if (block == null || block.getBlock() == null) return false;
 
-        if (currentBlock.getBlock() == Blocks.chest) return false;
-        if (currentBlock.getBlock() == Blocks.trapped_chest) return false;
-        if (currentBlock.getBlock() == Blocks.mob_spawner) return false;
+        int x = pos.getX();
+        int y = pos.getY();
+        int z = pos.getZ();
 
-        boolean isAir = world.isAirBlock(pos.getX(), pos.getY(), pos.getZ());
+        // Writing outside of the build height used to throw inside World.setBlock and the exception was swallowed.
+        if (y < 0 || y > 255) return false;
+
+        Block current = world.getBlock(x, y, z);
+
+        // Never clobber containers / spawners that are already part of the dungeon.
+        if (current == Blocks.chest) return false;
+        if (current == Blocks.trapped_chest) return false;
+        if (current == Blocks.mob_spawner) return false;
+
+        boolean isAir = current.getMaterial() == Material.air;
 
         if (!fillAir && isAir) return false;
         if (!replaceSolid && !isAir) return false;
 
         try {
-            world.setBlock(pos.getX(), pos.getY(), pos.getZ(), block.getBlock(), block.getMeta(), block.getFlag());
-        } catch (NullPointerException npe) {
-            // ignore it.
+            world.setBlock(x, y, z, block.getBlock(), block.getMeta(), block.getFlag());
+        } catch (Exception e) {
+            Log.LOGGER.warn("Failed to place {} at {}", block.getBlock().getUnlocalizedName(), pos, e);
+            return false;
         }
 
         Block type = block.getBlock();
@@ -55,7 +68,6 @@ public class WorldEditor implements IWorldEditor {
         }
 
         return true;
-
     }
 
     @Override
@@ -99,7 +111,7 @@ public class WorldEditor implements IWorldEditor {
         RectSolid.fill(this, rand, start, end, air);
         fill.set(this, rand, origin);
 
-        Cardinal dir = Cardinal.directions[origin.getY() % 4];
+        Cardinal dir = Cardinal.directions[Math.floorMod(origin.getY(), Cardinal.directions.length)];
         cursor = new Coord(origin);
         cursor.add(dir);
         stair.setOrientation(Cardinal.left(dir), false).set(this, cursor);
@@ -151,13 +163,16 @@ public class WorldEditor implements IWorldEditor {
 
     @Override
     public String toString() {
-        String toReturn = "";
+        StringBuilder toReturn = new StringBuilder();
 
         for (Map.Entry<Block, Integer> pair : stats.entrySet()) {
-            toReturn += pair.getKey().getLocalizedName() + ": " + pair.getValue() + "\n";
+            toReturn.append(pair.getKey().getLocalizedName())
+                .append(": ")
+                .append(pair.getValue())
+                .append("\n");
         }
 
-        return toReturn;
+        return toReturn.toString();
     }
 
     @Override

@@ -8,6 +8,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.MobSpawnerBaseLogic;
 import net.minecraft.tileentity.TileEntityMobSpawner;
 
+import greymerk.roguelike.EntityJoinWorld;
 import greymerk.roguelike.config.RogueConfig;
 import greymerk.roguelike.dungeon.settings.LevelSettings;
 
@@ -119,10 +120,16 @@ public enum Spawner {
         NBTTagCompound buff = new NBTTagCompound();
         activeEffects.appendTag(buff);
 
+        // Legacy marker, kept so that spawners saved by older versions still equip their mobs.
         buff.setByte("Id", (byte) 4);
         buff.setByte("Amplifier", (byte) level);
         buff.setInteger("Duration", 10);
         buff.setByte("Ambient", (byte) 0);
+
+        // Robust marker: Forge persists this tag on the entity, so other mods' potion effects cannot trigger it.
+        NBTTagCompound forgeData = new NBTTagCompound();
+        forgeData.setInteger(EntityJoinWorld.ROGUELIKE_LEVEL_TAG, level);
+        properties.setTag("ForgeData", forgeData);
 
         MobSpawnerBaseLogic.WeightedRandomMinecart cart = logic.new WeightedRandomMinecart(nbt);
         logic.setRandomEntity(cart);

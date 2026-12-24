@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 import greymerk.roguelike.treasure.Treasure;
 import greymerk.roguelike.treasure.TreasureManager;
 import greymerk.roguelike.util.IWeighted;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.WeightedRandomizer;
 
 public class LootRuleManager {
@@ -117,8 +118,7 @@ public class LootRuleManager {
             try {
                 item = new WeightedRandomLoot(data, weight);
             } catch (Exception e) {
-                System.err.println("Invalid loot item replaced with a stick: " + data.toString());
-                System.err.println(e.getMessage());
+                Log.LOGGER.warn("Invalid loot item replaced with a stick: {}", data, e);
                 item = new WeightedRandomLoot(Items.stick, 1);
             }
 

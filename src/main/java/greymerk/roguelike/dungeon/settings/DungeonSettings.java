@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import greymerk.roguelike.dungeon.towers.Tower;
 import greymerk.roguelike.theme.Theme;
 import greymerk.roguelike.treasure.loot.LootRuleManager;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.IWorldEditor;
 
@@ -44,10 +45,8 @@ public class DungeonSettings implements ISettings {
         if (root.has("loot_rules")) this.lootRules = new LootRuleManager(root.get("loot_rules"));
 
         if (root.has("depth")) {
-            int depth = root.get("depth").getAsInt();
-            if (depth < 1) this.depth = 1;
-            if (depth > 5) this.depth = 5;
-            this.depth = depth;
+            // Clamp into [1, MAX_NUM_LEVELS]. Previously the clamp was overwritten by the raw value below.
+            this.depth = Math.max(1, Math.min(MAX_NUM_LEVELS, root.get("depth").getAsInt()));
         }
 
         if (root.has("overrides")) {
@@ -65,7 +64,7 @@ public class DungeonSettings implements ISettings {
             if (settings.containsKey(name)) {
                 base = new DungeonSettings(base, settings.get(name));
             } else {
-                System.err.println(name + " setting inherited before creation in " + this.name);
+                Log.LOGGER.warn("{} setting inherited before creation in {}", name, this.name);
             }
         }
 
@@ -137,24 +136,31 @@ public class DungeonSettings implements ISettings {
         }
 
         for (int i = 0; i < MAX_NUM_LEVELS; ++i) {
+            LevelSettings baseLevel = base.levels.get(i);
+            if (baseLevel == null) baseLevel = new LevelSettings();
+
             if (override.levels.get(i) == null) {
-                levels.put(i, new LevelSettings(base.levels.get(i)));
+                levels.put(i, new LevelSettings(baseLevel));
             } else {
-                levels.put(i, new LevelSettings(base.levels.get(i), override.levels.get(i)));
+                levels.put(i, new LevelSettings(baseLevel, override.levels.get(i)));
             }
         }
     }
 
     public DungeonSettings(DungeonSettings toCopy) {
 
+        this.name = toCopy.name;
         this.depth = toCopy.depth;
+        this.criteria = toCopy.criteria;
+        this.towerSettings = toCopy.towerSettings;
 
         this.levels = new HashMap<Integer, LevelSettings>();
 
         this.lootRules = toCopy.lootRules;
 
         for (int i = 0; i < MAX_NUM_LEVELS; ++i) {
-            this.levels.put(i, new LevelSettings(toCopy.levels.get(i)));
+            LevelSettings level = toCopy.levels.get(i);
+            this.levels.put(i, level == null ? new LevelSettings() : new LevelSettings(level));
         }
 
         if (toCopy.overrides != null) {

@@ -14,6 +14,7 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.registry.GameRegistry;
 import greymerk.roguelike.dungeon.Dungeon;
+import greymerk.roguelike.dungeon.DungeonGenerationQueue;
 import greymerk.roguelike.util.CommandSpawnDungeon;
 
 @Mod(modid = "Roguelike", name = "Roguelike Dungeons", version = Roguelike.version, acceptableRemoteVersions = "*")
@@ -38,6 +39,7 @@ public class Roguelike {
     @EventHandler
     public void modInit(FMLInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(new EntityJoinWorld());
+        MinecraftForge.EVENT_BUS.register(new DungeonGenerationQueue());
     }
 
     @EventHandler
@@ -47,7 +49,8 @@ public class Roguelike {
         ServerCommandManager serverCommand = ((ServerCommandManager) command);
         serverCommand.registerCommand(new CommandSpawnDungeon());
 
-        // Reading the field loads the settings now, instead of in the tick that generates the first chunk
-        if (Dungeon.settingsResolver == null) Dungeon.initResolver();
+        // Load the settings while the server is starting, instead of on the tick that generates the first chunk.
+        // (The previous null check was dead code: touching the field triggers the lazy resolver anyway.)
+        Dungeon.getSettingsResolver();
     }
 }

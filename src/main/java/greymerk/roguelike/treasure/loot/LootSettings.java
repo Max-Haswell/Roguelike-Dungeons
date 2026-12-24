@@ -26,6 +26,7 @@ import greymerk.roguelike.treasure.loot.provider.ItemSupply;
 import greymerk.roguelike.treasure.loot.provider.ItemTool;
 import greymerk.roguelike.treasure.loot.provider.ItemWeapon;
 import greymerk.roguelike.util.IWeighted;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.WeightedRandomizer;
 
 public class LootSettings {
@@ -72,8 +73,7 @@ public class LootSettings {
                     try {
                         loot.put(type, new WeightedRandomLoot(providerData.getAsJsonObject(), 0));
                     } catch (Exception e) {
-                        // TODO Auto-generated catch block
-                        e.printStackTrace();
+                        Log.LOGGER.error("Could not read loot entry {}", type, e);
                     }
                 }
 
@@ -101,7 +101,7 @@ public class LootSettings {
             try {
                 return new WeightedRandomLoot(loot.getAsJsonObject(), weight);
             } catch (Exception e1) {
-                e1.printStackTrace();
+                Log.LOGGER.error("Could not read loot provider {}", data, e1);
             }
         }
 

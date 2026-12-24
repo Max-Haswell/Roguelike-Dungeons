@@ -27,9 +27,10 @@ public class DungeonTunnel implements Iterable<Coord> {
     private List<Coord> tunnel;
 
     public DungeonTunnel(IWorldEditor editor, Coord start, Coord end, Cardinal dir) {
-        this.start = start;
-        this.end = end;
-        this.tunnel = new RectSolid(start, end).get();
+        // Copy the coordinates: the callers keep moving their own Coord instances around.
+        this.start = new Coord(start);
+        this.end = new Coord(end);
+        this.tunnel = new RectSolid(this.start, this.end).get();
         this.dir = dir;
         this.segments = new ArrayList<ISegment>();
     }

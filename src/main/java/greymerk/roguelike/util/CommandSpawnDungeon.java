@@ -1,5 +1,6 @@
 package greymerk.roguelike.util;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -24,6 +25,9 @@ import greymerk.roguelike.worldgen.WorldEditor;
 
 public class CommandSpawnDungeon extends CommandBase {
 
+    /** Upper bound for a single /roguelike dungeon nearby call: each dungeon is a heavy synchronous operation. */
+    private static final int MAX_NEARBY_DUNGEONS = 16;
+
     public String getCommandName() {
         return "roguelike";
     }
@@ -36,7 +40,7 @@ public class CommandSpawnDungeon extends CommandBase {
     }
 
     public String getCommandUsage(ICommandSender par1ICommandSender) {
-        return "";
+        return "roguelike [dungeon | give | config | settings | dim | citadel]";
     }
 
     public void processCommand(ICommandSender sender, String[] args) {
@@ -87,7 +91,7 @@ public class CommandSpawnDungeon extends CommandBase {
             }
             if (ap.match(1, "list")) {
                 sender.addChatMessage(
-                        new ChatComponentText(TextFormat.apply(Dungeon.settingsResolver.toString(), TextFormat.GREEN)));
+                        new ChatComponentText(TextFormat.apply(Dungeon.getSettingsResolver().toString(), TextFormat.GREEN)));
                 return;
             }
 
@@ -185,13 +189,26 @@ public class CommandSpawnDungeon extends CommandBase {
                         return;
                     }
 
-                    for (int i = 0; i < num; ++i) {
+                    int count = Math.min(num, MAX_NEARBY_DUNGEONS);
+
+                    for (int i = 0; i < count; ++i) {
 
                         WorldEditor editor = new WorldEditor(player.worldObj);
                         Dungeon toGenerate = new Dungeon(editor);
-                        Random rand = new Random();
+                        // Deterministic per index instead of an unseeded Random, so results are reproducible.
+                        Random rand = new Random(editor.getSeed() + 341873128712L * (x + i) + 132897987541L * z);
                         toGenerate.generateNear(rand, x, z);
                     }
+
+                    if (count < num) {
+                        sender.addChatMessage(
+                                new ChatComponentText(
+                                        TextFormat.apply(
+                                                "Note: only " + count + " dungeons generated (limit " + MAX_NEARBY_DUNGEONS
+                                                        + ")",
+                                                TextFormat.GOLD)));
+                    }
+
                     sender.addChatMessage(
                             new ChatComponentText(
                                     TextFormat.apply(
@@ -238,8 +255,7 @@ public class CommandSpawnDungeon extends CommandBase {
             WorldEditor editor = new WorldEditor(world);
 
             if (settingName != null) {
-                Dungeon.initResolver();
-                ISettings settings = Dungeon.settingsResolver.getWithDefault(settingName);
+                ISettings settings = Dungeon.getSettingsResolver().getWithDefault(settingName);
 
                 if (settings == null) {
                     sender.addChatMessage(
@@ -267,7 +283,7 @@ public class CommandSpawnDungeon extends CommandBase {
             }
 
             Random rand = Dungeon.getRandom(editor, x, z);
-            ISettings settings = Dungeon.settingsResolver.getSettings(editor, rand, new Coord(x, 0, z));
+            ISettings settings = Dungeon.getSettingsResolver().getSettings(editor, rand, new Coord(x, 0, z));
             if (settings != null) {
                 IDungeon dungeon = new Dungeon(editor);
                 dungeon.generate(settings, x, z);
@@ -282,7 +298,7 @@ public class CommandSpawnDungeon extends CommandBase {
             }
 
             IDungeon dungeon = new Dungeon(editor);
-            dungeon.generate(Dungeon.settingsResolver.getDefaultSettings(), x, z);
+            dungeon.generate(Dungeon.getSettingsResolver().getDefaultSettings(), x, z);
             sender.addChatMessage(
                     new ChatComponentText(
                             TextFormat.apply(
@@ -319,7 +335,7 @@ public class CommandSpawnDungeon extends CommandBase {
      */
     @SuppressWarnings("rawtypes")
     public List addTabCompletionOptions(ICommandSender par1ICommandSender, String[] par2ArrayOfStr) {
-        return null;
+        return new ArrayList<String>();
     }
 
     /**

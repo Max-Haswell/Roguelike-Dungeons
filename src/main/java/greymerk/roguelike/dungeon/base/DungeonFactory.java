@@ -18,6 +18,10 @@ public class DungeonFactory implements IDungeonFactory {
     private WeightedRandomizer<DungeonRoom> multiple;
     private DungeonRoom base;
 
+    // Index into "singles" instead of removing entries: the factory used to be consumed by generating a level, so
+    // generating the same settings twice (or reusing cached settings) silently lost all "single" rooms.
+    private int nextSingle;
+
     public DungeonFactory(DungeonRoom base) {
         singles = new ArrayList<DungeonRoom>();
         multiple = new WeightedRandomizer<DungeonRoom>();
@@ -47,6 +51,7 @@ public class DungeonFactory implements IDungeonFactory {
     public DungeonFactory(DungeonFactory toCopy) {
         singles = new ArrayList<DungeonRoom>();
         singles.addAll(toCopy.singles);
+        this.base = toCopy.base;
 
         multiple = new WeightedRandomizer<DungeonRoom>(toCopy.multiple);
     }
@@ -77,8 +82,11 @@ public class DungeonFactory implements IDungeonFactory {
 
     @Override
     public IDungeonRoom get(Random rand) {
-        if (!singles.isEmpty()) return DungeonRoom.getInstance(singles.remove(0));
-        if (!multiple.isEmpty()) return DungeonRoom.getInstance(multiple.get(rand));
-        return DungeonRoom.getInstance(base);
+        if (nextSingle < singles.size()) return DungeonRoom.getInstance(singles.get(nextSingle++));
+
+        DungeonRoom random = multiple.get(rand);
+        if (random != null) return DungeonRoom.getInstance(random);
+
+        return DungeonRoom.getInstance(base == null ? DungeonRoom.CORNER : base);
     }
 }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Random;
 
 import greymerk.roguelike.dungeon.base.IDungeonRoom;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.mst.Edge;
 import greymerk.roguelike.util.mst.MinimumSpanningTree;
 import greymerk.roguelike.util.mst.Point;
@@ -14,6 +15,9 @@ import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.IWorldEditor;
 
 public class LevelGeneratorMST implements ILevelGenerator {
+
+    /** Safety net for the "pick the farthest node" loop. */
+    private static final int END_SEARCH_ATTEMPTS = 1000;
 
     IWorldEditor editor;
     Random rand;
@@ -77,12 +81,16 @@ public class LevelGeneratorMST implements ILevelGenerator {
             }
         }
 
-        int attempts = 0;
-
-        do {
-            end = this.nodes.get(rand.nextInt(this.nodes.size()));
-            attempts++;
-        } while (end == startDungeonNode || end.getPosition().distance(start) > (16 + attempts * 2));
+        if (this.nodes.size() < 2) {
+            end = startDungeonNode;
+        } else {
+            int attempts = 0;
+            do {
+                end = this.nodes.get(rand.nextInt(this.nodes.size()));
+                attempts++;
+            } while ((end == startDungeonNode || end.getPosition().distance(start) > (16 + attempts * 2))
+                    && attempts < END_SEARCH_ATTEMPTS);
+        }
 
         for (DungeonTunnel tunnel : this.tunnels) {
             tunnel.construct(editor, rand, this.level.getSettings());
@@ -101,7 +109,14 @@ public class LevelGeneratorMST implements ILevelGenerator {
                 continue;
             }
 
-            IDungeonRoom toGenerate = this.level.getSettings().getRooms().get(rand);
+            IDungeonRoom toGenerate = this.level.getSettings().getRooms() == null ? null
+                    : this.level.getSettings().getRooms().get(rand);
+
+            if (toGenerate == null) {
+                Log.LOGGER.warn("No room available for level settings at {}, skipping node", node.getPosition());
+                continue;
+            }
+
             node.setDungeon(toGenerate);
             toGenerate.generate(editor, rand, this.level.getSettings(), node.getEntrances(), node.getPosition());
         }

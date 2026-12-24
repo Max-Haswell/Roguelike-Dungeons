@@ -1,6 +1,5 @@
 package greymerk.roguelike.dungeon;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -21,6 +20,7 @@ import greymerk.roguelike.treasure.TreasureManager;
 import greymerk.roguelike.treasure.loot.Book;
 import greymerk.roguelike.treasure.loot.ILoot;
 import greymerk.roguelike.treasure.loot.Loot;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.WeightedChoice;
 import greymerk.roguelike.worldgen.Cardinal;
 import greymerk.roguelike.worldgen.Coord;
@@ -29,16 +29,31 @@ import greymerk.roguelike.worldgen.shapes.RectSolid;
 
 public class Dungeon implements IDungeon {
 
-    public static SettingsResolver settingsResolver;
+    private static volatile SettingsResolver settingsResolver;
 
     private DungeonGenerator generator;
     private Coord pos;
     private IWorldEditor editor;
 
-    static {
-        initResolver();
+    /**
+     * Lazily creates the settings resolver. Settings are read from disk on first use instead of from a static
+     * initializer, so that class loading never performs I/O (and can never fail with ExceptionInInitializerError).
+     */
+    public static SettingsResolver getSettingsResolver() {
+        SettingsResolver resolver = settingsResolver;
+        if (resolver == null) {
+            synchronized (Dungeon.class) {
+                resolver = settingsResolver;
+                if (resolver == null) {
+                    resolver = new SettingsResolver();
+                    settingsResolver = resolver;
+                }
+            }
+        }
+        return resolver;
     }
 
+    /** Re-reads the settings directory. Used by the /roguelike settings reload command. */
     public static void initResolver() {
         settingsResolver = new SettingsResolver();
     }
@@ -56,9 +71,12 @@ public class Dungeon implements IDungeon {
 
             if (!validLocation(rand, location.getX(), location.getZ())) continue;
 
-            ISettings setting = settingsResolver.getSettings(editor, rand, location);
+            ISettings setting = getSettingsResolver().getSettings(editor, rand, location);
 
-            if (setting == null) return;
+            if (setting == null) {
+                Log.LOGGER.debug("No dungeon setting available at {},{} - skipping dungeon", location.getX(), location.getZ());
+                return;
+            }
 
             generate(setting, location.getX(), location.getZ());
             return;
@@ -147,12 +165,17 @@ public class Dungeon implements IDungeon {
 
         // The dimension is checked before any location, as testing one can generate its chunk
         if (Dungeon.canSpawnInChunk(chunkX, chunkZ, editor)
-                && settingsResolver.canSpawnInDimension(editor.getDimension())) {
-            int x = chunkX * 16 + 4;
-            int z = chunkZ * 16 + 4;
-
-            generateNear(rand, x, z);
+                && getSettingsResolver().canSpawnInDimension(editor.getDimension())) {
+            generateInChunk(rand, chunkX, chunkZ);
         }
+    }
+
+    /**
+     * Generates a dungeon for a chunk that already passed the spawn checks. Used by the deferred generation queue,
+     * which validates the chunk while it is being populated but builds the dungeon later, from the world tick.
+     */
+    public void generateInChunk(Random rand, int chunkX, int chunkZ) {
+        generateNear(rand, chunkX * 16 + 4, chunkZ * 16 + 4);
     }
 
     public static int getLevel(int y) {
@@ -171,12 +194,14 @@ public class Dungeon implements IDungeon {
         Type[] invalidBiomes = new Type[] { BiomeDictionary.Type.RIVER, BiomeDictionary.Type.BEACH,
                 BiomeDictionary.Type.MUSHROOM, BiomeDictionary.Type.OCEAN };
 
-        for (Type type : invalidBiomes) {
-            if (Arrays.asList(biomeType).contains(type)) return false;
+        for (Type invalid : invalidBiomes) {
+            for (Type type : biomeType) {
+                if (type == invalid) return false;
+            }
         }
 
-        int upperLimit = RogueConfig.getInt(RogueConfig.UPPERLIMIT);
-        int lowerLimit = RogueConfig.getInt(RogueConfig.LOWERLIMIT);
+        int upperLimit = Math.min(255, Math.max(16, RogueConfig.getInt(RogueConfig.UPPERLIMIT)));
+        int lowerLimit = Math.max(0, Math.min(upperLimit - 8, RogueConfig.getInt(RogueConfig.LOWERLIMIT)));
 
         Coord cursor = new Coord(x, upperLimit, z);
 
@@ -227,10 +252,10 @@ public class Dungeon implements IDungeon {
     }
 
     public static Random getRandom(IWorldEditor editor, int x, int z) {
-        long seed = editor.getSeed() * x * z;
-        Random rand = new Random();
-        rand.setSeed(seed);
-        return rand;
+        // Mix the coordinates into the world seed. The previous seed * x * z produced seed 0 for every dungeon on
+        // the x/z axes, identical seeds for mirrored coordinates and lost all entropy through overflow.
+        long seed = editor.getSeed() + 341873128712L * x + 132897987541L * z;
+        return new Random(seed);
     }
 
     @Override

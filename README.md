@@ -1,4 +1,54 @@
-minecraft-roguelike
-===================
+# Roguelike Dungeons (1.7.10)
 
-This is a mod for minecraft that adds randomly generated dungeon complexes.
+Порт мода *Roguelike Dungeons* на Minecraft **1.7.10 / Forge 10.13.4.1614** (сборка по конвенциям
+GTNewHorizons). Мод добавляет в мир процедурно генерируемые многоуровневые подземелья: башню на поверхности,
+несколько уровней с комнатами, коридорами, секретными комнатами, спавнерами и сундуками с лутом.
+
+## Сборка
+
+Нужен JDK 8+ и интернет (зависимости тянутся из Maven GTNH).
+
+```bash
+./gradlew build          # jar в build/libs
+./gradlew runClient      # тестовый клиент
+./gradlew runServer      # тестовый сервер
+./gradlew spotlessApply  # форматирование (Spotless/Checkstyle из GTNH-конвенции)
+```
+
+Версия мода подставляется в сгенерированный класс `greymerk.roguelike.RLDTags` во время сборки, поэтому
+«голый» `javac` по исходникам без Gradle не сработает.
+
+## Конфигурация
+
+Файл: `config/roguelike_dungeons/roguelike.cfg` (создаётся при первом запуске).
+
+| Ключ | По умолчанию | Описание |
+|------|--------------|----------|
+| `doNaturalSpawn` | `true` | Включает естественную генерацию подземелий |
+| `spawnFrequency` | `10` | Частота генерации (больше — чаще) |
+| `levelRange` | `80` | Радиус уровня подземелья в блоках |
+| `levelMaxRooms` | `30` | Максимум комнат на уровень (минимум 2) |
+| `levelScatter` | `10` | «Разброс» расположения комнат (минимум 1) |
+| `upperLimit` / `lowerLimit` | `100` / `60` | Вертикальный диапазон поиска поверхности |
+| `doNoveltySpawn` | `true` | Разрешает тематические (novelty) подземелья по биомам |
+| `dimensionWL` / `dimensionBL` | `0` / — | Белый/чёрный списки измерений |
+| `generous` | `true` | Больше лута |
+| `looting` | `0.085` | Шанс дропа экипировки мобов |
+| `rogueSpawners` | `true` | Спавнеры с экипированными мобами |
+| `preciousBlocks` | `true` | Драгоценные блоки в постройках |
+| `deferDungeonGeneration` | `true` | Строить подземелье в тике сервера, а не во время populate чанка |
+
+Команды (требуют уровень оператора 2): `/roguelike dungeon <x> <z> [setting]`, `/roguelike dungeon here|nearby [n]`,
+`/roguelike settings reload|list`, `/roguelike config reload`, `/roguelike give <novelty>`, `/roguelike dim`,
+`/roguelike citadel <x> <z>`.
+
+## Кастомные подземелья
+
+Каталог `config/roguelike_dungeons/settings` создаётся автоматически. Каждый `*.json` в нём — отдельное
+подземелье (или переопределение), формат описан в [docs/settings.md](docs/settings.md).
+
+## Известные ограничения
+
+* Генерация подземелья — тяжёлая синхронная операция. С `deferDungeonGeneration` она выполняется по одному
+  подземелью за тик (вне populate чанка), что убирает каскадную генерацию чанков, но не делает её бесплатной.
+* Автотестов нет; изменения в генераторах проверяются в игре (`/roguelike dungeon nearby`).

@@ -1,7 +1,5 @@
 package greymerk.roguelike.worldgen;
 
-import org.apache.commons.lang3.builder.HashCodeBuilder;
-
 public class Coord {
 
     private int x;
@@ -73,7 +71,7 @@ public class Coord {
     public Coord sub(Coord other) {
         x -= other.x;
         y -= other.y;
-        z -= other.y;
+        z -= other.z;
         return this;
     }
 
@@ -115,7 +113,11 @@ public class Coord {
 
     @Override
     public int hashCode() {
-        return new HashCodeBuilder(17, 31).append(x).append(y).append(z).toHashCode();
+        int result = 17;
+        result = 31 * result + x;
+        result = 31 * result + y;
+        result = 31 * result + z;
+        return result;
     }
 
     @Override
@@ -129,13 +131,12 @@ public class Coord {
 
     @Override
     public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Coord)) return false;
+
         Coord other = (Coord) o;
 
-        if (x != other.x) return false;
-        if (y != other.y) return false;
-        if (z != other.z) return false;
-
-        return true;
+        return x == other.x && y == other.y && z == other.z;
     }
 
 }

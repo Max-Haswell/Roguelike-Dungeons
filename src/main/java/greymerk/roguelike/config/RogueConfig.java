@@ -7,6 +7,8 @@ import java.util.List;
 
 import net.minecraft.util.Tuple;
 
+import greymerk.roguelike.util.Log;
+
 public enum RogueConfig {
 
     DONATURALSPAWN,
@@ -23,7 +25,8 @@ public enum RogueConfig {
     DONOVELTYSPAWN,
     UPPERLIMIT,
     LOWERLIMIT,
-    ROGUESPAWNERS;
+    ROGUESPAWNERS,
+    DEFERREDGENERATION;
 
     public static final String configDirName = "config/roguelike_dungeons";
     public static final String configFileName = "roguelike.cfg";
@@ -64,6 +67,8 @@ public enum RogueConfig {
                 return "lowerLimit";
             case ROGUESPAWNERS:
                 return "rogueSpawners";
+            case DEFERREDGENERATION:
+                return "deferDungeonGeneration";
             default:
                 return null;
         }
@@ -101,6 +106,8 @@ public enum RogueConfig {
                 return new Tuple(getName(option), 60);
             case ROGUESPAWNERS:
                 return new Tuple(getName(option), true);
+            case DEFERREDGENERATION:
+                return new Tuple(getName(option), true);
             default:
                 return null;
         }
@@ -134,70 +141,107 @@ public enum RogueConfig {
             setInt(LOWERLIMIT, (Integer) getDefault(LOWERLIMIT).getSecond());
         if (!instance.ContainsKey(getName(ROGUESPAWNERS)))
             setBoolean(ROGUESPAWNERS, (Boolean) getDefault(ROGUESPAWNERS).getSecond());
+        if (!instance.ContainsKey(getName(DEFERREDGENERATION)))
+            setBoolean(DEFERREDGENERATION, (Boolean) getDefault(DEFERREDGENERATION).getSecond());
     }
 
     public static double getDouble(RogueConfig option) {
         reload(false);
         Tuple def = getDefault(option);
+        if (instance == null) return (Double) def.getSecond();
         return instance.GetDouble(getName(option), (Double) def.getSecond());
     }
 
     public static void setDouble(RogueConfig option, double value) {
         reload(false);
+        if (instance == null) return;
         instance.Set(getName(option), value);
     }
 
     public static boolean getBoolean(RogueConfig option) {
         reload(false);
         Tuple def = getDefault(option);
+        if (instance == null) return (Boolean) def.getSecond();
         return instance.GetBoolean(getName(option), (Boolean) def.getSecond());
     }
 
     public static void setBoolean(RogueConfig option, Boolean value) {
         reload(false);
+        if (instance == null) return;
         instance.Set(getName(option), value);
     }
 
     public static int getInt(RogueConfig option) {
         reload(false);
         Tuple def = getDefault(option);
-        return instance.GetInteger((String) def.getFirst(), (Integer) def.getSecond());
+        if (instance == null) return (Integer) def.getSecond();
+        return clamp(option, instance.GetInteger(getName(option), (Integer) def.getSecond()));
     }
 
     public static void setInt(RogueConfig option, int value) {
         reload(false);
-        Tuple def = getDefault(option);
-        instance.Set((String) def.getFirst(), value);
+        if (instance == null) return;
+        instance.Set(getName(option), clamp(option, value));
     }
 
     @SuppressWarnings("unchecked")
     public static List<Integer> getIntList(RogueConfig option) {
         reload(false);
         Tuple def = getDefault(option);
-        return instance.GetListInteger((String) def.getFirst(), (ArrayList<Integer>) def.getSecond());
+        if (instance == null) return new ArrayList<Integer>((List<Integer>) def.getSecond());
+        return instance.GetListInteger(getName(option), (ArrayList<Integer>) def.getSecond());
     }
 
     public static void setIntList(RogueConfig option, List<Integer> value) {
         reload(false);
-        Tuple def = getDefault(option);
-        instance.Set((String) def.getFirst(), value);
+        if (instance == null) return;
+        instance.Set(getName(option), value);
     }
+
+    /**
+     * Clamps values that the dungeon generator cannot cope with. Previously a hand edited config could set e.g.
+     * levelMaxRooms to 1 and hang the server inside the layout generator.
+     */
+    private static int clamp(RogueConfig option, int value) {
+        switch (option) {
+            case LEVELMAXROOMS:
+                return Math.max(2, value);
+            case LEVELRANGE:
+                return Math.max(8, value);
+            case LEVELSCATTER:
+                return Math.max(1, value);
+            case SPAWNFREQUENCY:
+                return Math.max(1, value);
+            case UPPERLIMIT:
+                return Math.min(255, Math.max(16, value));
+            case LOWERLIMIT:
+                return Math.min(255, Math.max(0, value));
+            default:
+                return value;
+        }
+    }
+
+    private static boolean loadAttempted = false;
 
     private static void init() {
 
-        // make sure file exists
+        loadAttempted = true;
+
+        // make sure the directory and the file exist
         File configDir = new File(configDirName);
-        if (!configDir.exists()) {
-            configDir.mkdir();
+        if (!configDir.exists() && !configDir.mkdirs()) {
+            Log.LOGGER.error("Could not create config directory {}", configDir.getAbsolutePath());
         }
 
         File cfile = new File(configDirName + "/" + configFileName);
 
         if (!cfile.exists()) {
             try {
-                cfile.createNewFile();
+                if (!cfile.createNewFile()) {
+                    Log.LOGGER.error("Could not create config file {}", cfile.getAbsolutePath());
+                }
             } catch (IOException e) {
-                e.printStackTrace();
+                Log.LOGGER.error("Could not create config file {}", cfile.getAbsolutePath(), e);
             }
         }
 
@@ -205,7 +249,9 @@ public enum RogueConfig {
         try {
             instance = new ConfigFile(configDirName + "/" + configFileName, new INIParser());
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.LOGGER.error("Could not read {}", cfile.getAbsolutePath(), e);
+            instance = null;
+            return;
         }
 
         setDefaults();
@@ -213,12 +259,14 @@ public enum RogueConfig {
         try {
             instance.Write();
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.LOGGER.error("Could not write {}", cfile.getAbsolutePath(), e);
         }
     }
 
     public static void reload(boolean force) {
-        if (instance == null || force) {
+        // Only try to load once per game session unless a reload was requested explicitly; a broken file used
+        // to be re-read (and its stack trace re-printed) on every single config lookup.
+        if (force || !loadAttempted) {
             init();
         }
     }

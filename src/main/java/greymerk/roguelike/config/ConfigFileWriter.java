@@ -3,6 +3,7 @@ package greymerk.roguelike.config;
 import java.io.BufferedWriter;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Allows configurations to be written to config files.
@@ -19,22 +20,14 @@ public class ConfigFileWriter {
     public static void Write(String filename, ConfigurationProvider config, ConfigurationParser writer)
             throws Exception {
 
-        // Open file for writing
-        FileOutputStream stream = new FileOutputStream(filename, true);
+        // Open the file for writing (not appending) and let the OS truncate it; the previous
+        // "append + truncate(0)" combination left a half written file behind when writing failed.
+        try (BufferedWriter buffered = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(filename, false), StandardCharsets.UTF_8))) {
 
-        // Truncate file in case it already
-        // existed
-        stream.getChannel().truncate(0);
-
-        // Create a writer
-        BufferedWriter buffered = new BufferedWriter(new OutputStreamWriter(stream));
-
-        // Write all configurations
-        for (Configuration c : config) writer.Write(buffered, c);
-
-        // Close the stream and flush out
-        // all written configurations
-        buffered.close();
+            // Write all configurations
+            for (Configuration c : config) writer.Write(buffered, c);
+        }
 
     }
 

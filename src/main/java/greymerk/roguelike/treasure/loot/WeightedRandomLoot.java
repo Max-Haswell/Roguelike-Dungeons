@@ -10,6 +10,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import com.google.gson.JsonObject;
 
 import greymerk.roguelike.util.IWeighted;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.JsonNBT;
 
 public class WeightedRandomLoot implements Comparable<WeightedRandomLoot>, IWeighted<ItemStack> {
@@ -88,9 +89,10 @@ public class WeightedRandomLoot implements Comparable<WeightedRandomLoot>, IWeig
     }
 
     private int getStackSize(Random rand) {
-        if (max == 1) return 1;
+        // rand.nextInt(max - min) threw whenever a loot entry used min == max and never produced the max value.
+        if (min >= max) return Math.max(1, min);
 
-        return rand.nextInt(max - min) + min;
+        return rand.nextInt(max - min + 1) + min;
     }
 
     @Override
@@ -106,9 +108,10 @@ public class WeightedRandomLoot implements Comparable<WeightedRandomLoot>, IWeig
         try {
             if (this.enchLevel > 0 && this.enchLevel <= 30) Enchant.enchantItem(rand, item, this.enchLevel);
         } catch (NullPointerException e) {
-            System.err.println("error occurred while attempting to enchant " + this.name);
+            Log.LOGGER.warn("Error occurred while attempting to enchant {}", this.name, e);
         }
-        if (this.nbt != null) item.setTagCompound(this.nbt);
+        // Copy the tag, otherwise every generated stack shares (and can mutate) the same compound.
+        if (this.nbt != null && item != null) item.setTagCompound((NBTTagCompound) this.nbt.copy());
         return item;
     }
 

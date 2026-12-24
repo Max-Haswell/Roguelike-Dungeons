@@ -34,6 +34,7 @@ import greymerk.roguelike.dungeon.settings.builtin.SettingsSegments;
 import greymerk.roguelike.dungeon.settings.builtin.SettingsSize;
 import greymerk.roguelike.dungeon.settings.builtin.SettingsSwampTheme;
 import greymerk.roguelike.dungeon.settings.builtin.SettingsTheme;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.WeightedChoice;
 import greymerk.roguelike.util.WeightedRandomizer;
 import greymerk.roguelike.worldgen.Coord;
@@ -69,7 +70,10 @@ public class SettingsResolver {
         this.builtin.add(new SettingsMesaTheme());
 
         File settingsDir = new File(SETTINGS_DIRECTORY);
-        if (!settingsDir.exists() || !settingsDir.isDirectory()) return;
+        if (!settingsDir.exists() && !settingsDir.mkdirs()) {
+            Log.LOGGER.error("Could not create settings directory {}", settingsDir.getAbsolutePath());
+        }
+        if (!settingsDir.isDirectory()) return;
         File[] settingsFiles = settingsDir.listFiles();
         if (settingsFiles == null) return;
         Arrays.sort(settingsFiles);
@@ -84,8 +88,7 @@ public class SettingsResolver {
             try {
                 dungeons.put(toParse.getName(), readJson(toParse));
             } catch (Exception e) {
-                System.err.println("Error found in file " + toParse.getName());
-                System.err.println(e.getMessage());
+                Log.LOGGER.error("Error found in settings file {}", toParse.getName(), e);
             }
         }
         return dungeons;
@@ -96,9 +99,11 @@ public class SettingsResolver {
             return (JsonObject) new JsonParser().parse(readFile(toParse));
         } catch (JsonSyntaxException e) {
             Throwable cause = e.getCause();
-            throw new Exception(cause.getMessage());
+            throw new Exception(cause != null ? cause.getMessage() : e.getMessage(), e);
+        } catch (ClassCastException e) {
+            throw new Exception("Settings file must contain a JSON object", e);
         } catch (Exception e) {
-            throw new Exception("An unknown error occurred while parsing json");
+            throw new Exception("An unknown error occurred while parsing json", e);
         }
     }
 
@@ -113,7 +118,8 @@ public class SettingsResolver {
     private static Map<String, List<String>> getDungeonDependencies(Map<String, JsonObject> dungeons) {
         Map<String, List<String>> dependencies = new HashMap<>();
         for (Map.Entry<String, JsonObject> dungeon : dungeons.entrySet()) {
-            dependencies.put(dungeon.getKey(), DungeonSettings.readDungeonInheritance(dungeon.getValue()));
+            List<String> inheritance = DungeonSettings.readDungeonInheritance(dungeon.getValue());
+            dependencies.put(dungeon.getKey(), inheritance == null ? new ArrayList<String>() : inheritance);
         }
         return dependencies;
     }
@@ -153,15 +159,16 @@ public class SettingsResolver {
         try {
             settings.put(dungeonName, new DungeonSettings(settings, root));
         } catch (Exception e) {
-            System.err.println("An error occured while adding " + dungeonName);
-            System.err.println(e.getMessage());
+            Log.LOGGER.error("An error occured while adding {}", dungeonName, e);
         }
     }
 
     private static void logUnloadedDungeons(Set<String> dungeonsToAdd, Map<String, List<String>> dungeonDependencies) {
         for (String unloadedDungeon : dungeonsToAdd) {
-            System.err.println("Dungeon " + unloadedDungeon + " not loaded because of unmet dependencies");
-            System.err.println("Unmet dependencies: " + dungeonDependencies.get(unloadedDungeon));
+            Log.LOGGER.error(
+                    "Dungeon {} not loaded because of unmet dependencies: {}",
+                    unloadedDungeon,
+                    dungeonDependencies.get(unloadedDungeon));
         }
     }
 
@@ -195,6 +202,7 @@ public class SettingsResolver {
                 if (overrides.contains(type)) continue;
                 switch (type) {
                     case LOOT:
+                        // Loot providers themselves are not overridden from the global defaults; only loot rules are.
                         break;
                     case LOOTRULES:
                         customBase = new DungeonSettings(customBase, new SettingsLootRules());
@@ -300,10 +308,10 @@ public class SettingsResolver {
 
     @Override
     public String toString() {
-        String s = "";
+        StringBuilder builder = new StringBuilder();
         for (String key : this.settings.keySet()) {
-            s += key += " ";
+            builder.append(key).append(' ');
         }
-        return s;
+        return builder.toString();
     }
 }
