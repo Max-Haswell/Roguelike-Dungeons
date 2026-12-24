@@ -52,10 +52,10 @@ jobs:
           set -o pipefail
           ./gradlew --console=plain test 2>&1 | tee "${RUNNER_TEMP}/test.log"
 
-      - name: Summarise tests
+      - name: Report test results as annotations
         if: always()
-        run: python3 .github/scripts/report_test_failures.py --summary
-
-      - name: Report test failures as annotations
-        if: steps.test.outcome != 'success'
         run: python3 .github/scripts/report_test_failures.py
+
+      - name: Fail the job if the tests failed
+        if: steps.test.outcome == 'failure'
+        run: exit 1

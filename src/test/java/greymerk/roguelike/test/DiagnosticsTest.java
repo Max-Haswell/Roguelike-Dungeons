@@ -22,8 +22,6 @@ public class DiagnosticsTest {
                 + invokeResult2
                 + " registryName(stone)="
                 + Block.blockRegistry.getObject("minecraft:stone")
-                + " registryId(1)="
-                + Block.blockRegistry.getObjectById(1)
                 + " Blocks.stone="
                 + Blocks.stone
                 + " Items.stick="
