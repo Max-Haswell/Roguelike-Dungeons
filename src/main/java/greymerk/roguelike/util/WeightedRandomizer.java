@@ -39,12 +39,15 @@ public class WeightedRandomizer<T> implements IWeighted<T> {
     }
 
     public void add(IWeighted<T> toAdd) {
+        // Settings files can carry any weight value. A negative total made nextInt(weightSum) throw, and a zero-weight
+        // entry can never be picked anyway, so anything that cannot be rolled is dropped here.
+        if (toAdd == null || toAdd.getWeight() <= 0) return;
         this.weightSum += toAdd.getWeight();
         this.items.add(toAdd);
     }
 
     public T get(Random rand) {
-        if (weightSum == 0) return null;
+        if (weightSum <= 0) return null;
         if (items.isEmpty()) return null;
 
         int roll = rand.nextInt(weightSum);

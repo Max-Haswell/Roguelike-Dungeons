@@ -33,6 +33,16 @@ public class MetaBlock extends BlockBase {
 
     public MetaBlock(JsonElement data) {
         JsonObject json = (JsonObject) data;
+
+        // A block entry without "name" used to NPE here, which aborted the whole settings file.
+        if (!json.has("name")) {
+            Log.LOGGER.error("Block definition without a \"name\" in settings, using minecraft:stone instead");
+            this.block = Blocks.stone;
+            meta = 0;
+            flag = 2;
+            return;
+        }
+
         String name = json.get("name").getAsString();
         Object registered = Block.blockRegistry.getObject(name);
         if (registered instanceof Block) {
@@ -41,9 +51,17 @@ public class MetaBlock extends BlockBase {
             Log.LOGGER.error("Unknown block \"{}\" in settings, using minecraft:stone instead", name);
             this.block = Blocks.stone;
         }
-        meta = json.has("meta") ? json.get("meta").getAsInt() : 0;
-        flag = json.has("flag") ? json.get("flag").getAsInt() : 2;
 
+        // Metadata is four bits per block in the chunk, and setBlock flags are three bits. Both used to be stored raw.
+        int meta = json.has("meta") ? json.get("meta").getAsInt() : 0;
+        if (meta < 0 || meta > 15) {
+            Log.LOGGER.warn("Block \"{}\" has meta {} outside 0..15, clamping it", name, meta);
+            meta = Math.max(0, Math.min(15, meta));
+        }
+        this.meta = meta;
+
+        int flag = json.has("flag") ? json.get("flag").getAsInt() : 2;
+        this.flag = flag < 0 ? 0 : Math.min(7, flag);
     }
 
     public MetaBlock(MetaBlock toCopy) {

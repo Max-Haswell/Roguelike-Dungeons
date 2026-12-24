@@ -4,8 +4,10 @@ import java.util.Random;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
 
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.IWorldEditor;
 import greymerk.roguelike.worldgen.MetaBlock;
@@ -33,8 +35,15 @@ public class TreasureChest implements ITreasureChest {
             return null;
         }
 
-        TileEntityChest chest = (TileEntityChest) editor.getTileEntity(pos);
-        this.inventory = new Inventory(rand, chest);
+        // The block can be placed while the tile entity is missing (chunk not fully loaded, another mod replacing
+        // the block). Such a chest has no inventory, so it must not be registered as a loot target.
+        TileEntity tileEntity = editor.getTileEntity(pos);
+        if (!(tileEntity instanceof TileEntityChest)) {
+            Log.LOGGER.warn("Chest at {} has no tile entity, loot will not be placed there", pos);
+            return null;
+        }
+
+        this.inventory = new Inventory(rand, (TileEntityChest) tileEntity);
 
         editor.addChest(this);
         return this;

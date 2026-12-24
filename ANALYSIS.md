@@ -327,7 +327,8 @@ x = oldEnd.getPosition().getX();      // NPE
 [x] валидация конфига + создание settings-каталога
 [x] очередь генерации вместо каскада (проверить в игре; флаг deferDungeonGeneration)
 [x] документация JSON-настроек (docs/settings.md)
-[ ] InMemoryWorldEditor + smoke-тесты на 200 сидов (следующий шаг)
+[x] InMemoryWorldEditor + headless-тесты (релиз v3)
+[x] третий проход: устойчивость к данным из настроек (релиз v4)
 ```
 
 ## 10. Второй проход ревью (релиз `v2`)
@@ -357,3 +358,34 @@ x = oldEnd.getPosition().getX();      // NPE
 
 Проверка: синтаксический разбор всех 298 исходников (`javalang`) — 0 ошибок; полноценная компиляция и запуск
 по-прежнему недоступны в песочнице (нет JDK), реальная сборка выполняется в CI на теге.
+
+## 11. Третий проход ревью (релиз `v4`)
+
+Проверка «на прочность» входных данных: настроек, JSON-блоков, весов и уровней сложности. Все пункты ниже —
+не косметика: каждый приводит к исключению в середине генерации (подземелье остаётся недоделанным, мир — с дырами)
+или к молчаливо неверному поведению.
+
+| # | Место | Проблема | Как решено |
+|---|-------|----------|------------|
+| 1 | `LevelSettings.getDifficulty` | `diff` из JSON не ограничивался: значение ≥ 5 попадало в `Quality` (карты качества только для 0..4 → `null` → NPE при выдаче лута), ≥ 6 — в `rand.nextInt(6 - level)` (`IllegalArgumentException`), отрицательное — в `LootSettings`/`ItemFood` (`map.get(level)` → NPE) | сложность обрезается до 0..4 (`MAX_DIFFICULTY` + `clampDifficulty`), при загрузке пишется предупреждение |
+| 2 | `ItemTool`/`ItemWeapon` | `rand.nextInt(6 - level)` — при `level ≥ 6` аргумент ≤ 0 | граница `Math.max(1, 6 - level)` |
+| 3 | `Quality.get*` | те же карты без страховки: `map.get(level)` возвращал `null` для любого значения вне 0..4 | уровень обрезается внутри самих геттеров |
+| 4 | `BlockLayers` | `pos.getY() % size` — для отрицательного Y индекс отрицательный (`IndexOutOfBoundsException`), пустой список слоёв — деление на ноль | `Math.floorMod` + проверка на пустой список |
+| 5 | `BlockColumns`/`BlockStripes` | `Math.abs(x % size + z % size) % size`: пустой список — деление на ноль, `Math.abs(Integer.MIN_VALUE)` — всё ещё отрицательное число | `Math.floorMod` + проверка на пустой список |
+| 6 | `BlockJumble` | `blocks.get(rand.nextInt(size))` на пустом списке — `IllegalArgumentException` | пустой список → блок не ставится |
+| 7 | `BlockWeightedRandom` | `blocks.get(rand)` возвращает `null`, если все веса нулевые/отрицательные → NPE; отсутствие ключа `weight` — NPE при загрузке | `null` → блок не ставится, вес по умолчанию 1 |
+| 8 | `WeightedRandomizer` | отрицательный вес из настроек делал `weightSum` отрицательной → `nextInt(negative)`; вес 0 бессмысленно занимал место в списке | записи с весом ≤ 0 не добавляются, `get` проверяет `weightSum <= 0` |
+| 9 | `MetaBlock(JsonElement)` | запись без `name` — NPE при загрузке настроек; `meta` вне 0..15 портит четыре соседних блока в чанке, `flag` вне 0..7 не определён | понятная ошибка + `stone`, `meta` обрезается до 0..15, `flag` — до 0..7 |
+| 10 | `BlockProvider.create` | неизвестный `type` → `valueOf` бросал `IllegalArgumentException` и ронял загрузку всего файла настроек | лог + фолбэк на `METABLOCK` |
+| 11 | `Theme.create`, `LevelSettings` (генератор) | неизвестное имя базовой темы или генератора — то же самое, `IllegalArgumentException` на весь файл | лог + фолбэк на `OAK`/`CLASSIC` |
+| 12 | `DungeonFactory`, `SecretFactory` (JSON) | отсутствие `mode`/`type`/`num` — NPE с невнятным стеком; неизвестный тип комнаты — `IllegalArgumentException` на весь файл | запись пропускается с понятной ошибкой в логе |
+| 13 | `WorldEditor.getBlock`/`getTileEntity`/`isAirBlock`/`setBlockMetadata` | `y` вне 0..255 — не «воздух», а исключение внутри чанка; `meta` вне 0..15 ломал соседние блоки | проверка границ (воздух/`null`/no-op) и маска `& 0xF` |
+| 14 | `WorldEditor.getSeededRandom` | вызывал `World.setRandomSeed`, который переназначает **общий** `world.rand`: результат зависел от того, что ещё успело потратить этот `Random`, и менял последовательность чужого worldgen | создаётся собственный `Random` с той же формулой — числа те же, состояние мира не трогается |
+| 15 | `Treasure.createChests(types)` | пустой список типов сундуков → `rand.nextInt(0)` | фолбэк на общий тип по уровню |
+| 16 | `TreasureChest.generate` | блок сундука поставлен, а `TileEntityChest` нет (чанк не до конца загружен, чужой мод) — сундук регистрировался без инвентаря | предупреждение в лог и `null` вместо регистрации |
+| 17 | `LootSettings.parseProvider` | запись без `data` — NPE; `data` примитивом — `IllegalStateException` | запись пропускается с ошибкой в логе |
+
+Тесты, закрепляющие поведение: `LootLevelTest` (границы сложности, `Quality` вне 0..4, отрицательные и нулевые веса,
+`null`-записи в `WeightedRandomizer`) — чистый JVM, без блоков Minecraft.
+
+Проверка: синтаксический разбор 299 исходников — 0 ошибок; сборка и тесты выполняются в CI.

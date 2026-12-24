@@ -70,8 +70,14 @@ public class WorldEditor implements IWorldEditor {
         return true;
     }
 
+    /** Chunk storage is indexed by {@code y >> 4}, so y outside 0..255 is not "air" but an exception. */
+    private static boolean isInsideWorld(Coord pos) {
+        return pos != null && pos.getY() >= 0 && pos.getY() <= 255;
+    }
+
     @Override
     public boolean isAirBlock(Coord pos) {
+        if (!isInsideWorld(pos)) return true;
         return world.isAirBlock(pos.getX(), pos.getY(), pos.getZ());
     }
 
@@ -92,7 +98,10 @@ public class WorldEditor implements IWorldEditor {
 
     @Override
     public Random getSeededRandom(int a, int b, int c) {
-        return world.setRandomSeed(a, b, c);
+        // World.setRandomSeed reseeds the world's shared Random and hands it out. That both makes the result depend on
+        // whatever else used world.rand and silently changes the sequence other worldgen code sees. Seeding a private
+        // Random with the same formula produces the same numbers without touching the world's state.
+        return new Random((long) a * 341873128712L + (long) b * 132897987541L + world.getSeed());
     }
 
     @Override
@@ -134,11 +143,13 @@ public class WorldEditor implements IWorldEditor {
 
     @Override
     public MetaBlock getBlock(Coord pos) {
+        if (!isInsideWorld(pos)) return new MetaBlock(Blocks.air);
         return new MetaBlock(world.getBlock(pos.getX(), pos.getY(), pos.getZ()));
     }
 
     @Override
     public TileEntity getTileEntity(Coord pos) {
+        if (!isInsideWorld(pos)) return null;
         return world.getTileEntity(pos.getX(), pos.getY(), pos.getZ());
     }
 
@@ -202,6 +213,8 @@ public class WorldEditor implements IWorldEditor {
 
     @Override
     public void setBlockMetadata(Coord pos, int meta) {
-        world.setBlockMetadataWithNotify(pos.getX(), pos.getY(), pos.getZ(), meta, 2);
+        if (!isInsideWorld(pos)) return;
+        // Block metadata is stored in four bits; a settings file with a bigger value used to corrupt the neighbour.
+        world.setBlockMetadataWithNotify(pos.getX(), pos.getY(), pos.getZ(), meta & 0xF, 2);
     }
 }

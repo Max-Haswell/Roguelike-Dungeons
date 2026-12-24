@@ -102,7 +102,10 @@ public enum Treasure {
             }
 
             if (isValidChestSpace(editor, block)) {
-                ITreasureChest chest = generate(editor, rand, block, types.get(rand.nextInt(types.size())), level);
+                // nextInt(0) used to throw when a room passed an empty chest-type list.
+                Treasure type = types == null || types.isEmpty() ? getChestType(rand, level)
+                        : types.get(rand.nextInt(types.size()));
+                ITreasureChest chest = generate(editor, rand, block, type, level);
                 if (chest == null) continue;
                 chests.add(chest);
                 count++;

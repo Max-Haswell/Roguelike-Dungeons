@@ -12,6 +12,7 @@ import greymerk.roguelike.dungeon.segment.ISegmentGenerator;
 import greymerk.roguelike.dungeon.segment.SegmentGenerator;
 import greymerk.roguelike.theme.ITheme;
 import greymerk.roguelike.theme.Theme;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.SpawnerSettings;
 
@@ -21,6 +22,12 @@ public class LevelSettings {
     public static final int MIN_NUM_ROOMS = 2;
     public static final int MIN_RANGE = 8;
     public static final int MIN_SCATTER = 1;
+    /**
+     * Difficulty indexes the loot quality maps ({@code Quality}) and the enchant chance, both of which only define
+     * levels 0..4. A settings file with a bigger {@code diff} used to reach {@code map.get(level)} and return null
+     * (NPE in loot generation) or call {@code rand.nextInt(6 - level)} with a non-positive bound.
+     */
+    public static final int MAX_DIFFICULTY = 4;
 
     private int numRooms;
     private int range;
@@ -106,13 +113,13 @@ public class LevelSettings {
         this.numRoomsSet = data.has("numRooms");
         this.rangeSet = data.has("range");
         this.scatterSet = data.has("scatter");
-        this.levelDifficulty = data.has("diff") ? data.get("diff").getAsInt() : -1;
+        this.levelDifficulty = data.has("diff") ? readDifficulty(data) : -1;
         this.rooms = data.has("rooms") ? new DungeonFactory(data.get("rooms").getAsJsonArray()) : null;
         this.secrets = data.has("secrets") ? new SecretFactory(data.get("secrets").getAsJsonArray()) : null;
         this.theme = data.has("theme") ? Theme.create(data.get("theme").getAsJsonObject()) : null;
         this.segments = data.has("segments") ? new SegmentGenerator(data.get("segments").getAsJsonObject()) : null;
         this.spawners = data.has("spawners") ? new SpawnerSettings(data.get("spawners").getAsJsonObject()) : null;
-        this.generator = data.has("generator") ? LevelGenerator.valueOf(data.get("generator").getAsString()) : null;
+        this.generator = data.has("generator") ? readGenerator(data) : null;
     }
 
     public LevelGenerator getGenerator() {
@@ -146,6 +153,31 @@ public class LevelSettings {
         numRoomsSet = true;
     }
 
+    private static LevelGenerator readGenerator(JsonObject data) {
+        String name = data.get("generator").getAsString();
+        try {
+            return LevelGenerator.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            Log.LOGGER.error("Unknown level generator \"{}\" in settings, using CLASSIC instead", name);
+            return LevelGenerator.CLASSIC;
+        }
+    }
+
+    private static int readDifficulty(JsonObject data) {
+        int difficulty = data.get("diff").getAsInt();
+        if (difficulty < 0) return -1;
+        if (difficulty > MAX_DIFFICULTY) {
+            Log.LOGGER.warn("Level difficulty {} is out of range 0..{}, clamping it", difficulty, MAX_DIFFICULTY);
+            return MAX_DIFFICULTY;
+        }
+        return difficulty;
+    }
+
+    public static int clampDifficulty(int difficulty) {
+        if (difficulty < 0) return 0;
+        return Math.min(difficulty, MAX_DIFFICULTY);
+    }
+
     private static int clampNumRooms(int num) {
         return Math.max(MIN_NUM_ROOMS, num);
     }
@@ -164,7 +196,7 @@ public class LevelSettings {
             return Dungeon.getLevel(pos.getY());
         }
 
-        return levelDifficulty;
+        return clampDifficulty(levelDifficulty);
     }
 
     public void setDifficulty(int num) {

@@ -29,7 +29,9 @@ public class BlockColumns extends BlockBase {
     @Override
     public boolean set(IWorldEditor editor, Random rand, Coord pos, boolean fillAir, boolean replaceSolid) {
         int size = blocks.size();
-        int choice = Math.abs((pos.getX() % size + pos.getZ() % size)) % size;
+        if (size == 0) return false;
+        // Math.abs(Integer.MIN_VALUE) is still negative, and an empty list divided by zero. floorMod is always in range.
+        int choice = Math.floorMod(pos.getX() + pos.getZ(), size);
         IBlockFactory block = blocks.get(choice);
         return block.set(editor, rand, pos, fillAir, replaceSolid);
     }

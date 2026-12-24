@@ -2,6 +2,8 @@ package greymerk.roguelike.theme;
 
 import com.google.gson.JsonObject;
 
+import greymerk.roguelike.util.Log;
+
 public enum Theme {
 
     OAK,
@@ -172,7 +174,16 @@ public enum Theme {
         }
 
         if (json.has("base")) {
-            theme = Theme.getTheme(Theme.valueOf(json.get("base").getAsString()));
+            String base = json.get("base").getAsString();
+            Theme baseTheme;
+            try {
+                baseTheme = Theme.valueOf(base);
+            } catch (IllegalArgumentException e) {
+                // valueOf used to throw and drop the whole settings file because of one unknown theme name.
+                Log.LOGGER.error("Unknown theme \"{}\" in settings, using OAK instead", base);
+                baseTheme = Theme.OAK;
+            }
+            theme = Theme.getTheme(baseTheme);
             return new ThemeBase((ThemeBase) theme, primary, secondary);
         } else {
             theme = Theme.getTheme(Theme.OAK);

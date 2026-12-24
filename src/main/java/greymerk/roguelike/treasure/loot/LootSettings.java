@@ -95,6 +95,12 @@ public class LootSettings {
     private IWeighted<ItemStack> parseProvider(JsonObject data) {
 
         int weight = data.has("weight") ? data.get("weight").getAsInt() : 1;
+
+        // A loot entry without "data" used to NPE (and a primitive "data" threw IllegalStateException below).
+        if (!data.has("data")) {
+            Log.LOGGER.error("Loot entry without \"data\" in settings, skipping it");
+            return null;
+        }
         JsonElement loot = data.get("data");
 
         if (loot.isJsonObject()) {
@@ -103,6 +109,11 @@ public class LootSettings {
             } catch (Exception e1) {
                 Log.LOGGER.error("Could not read loot provider {}", data, e1);
             }
+        }
+
+        if (!loot.isJsonArray()) {
+            Log.LOGGER.error("Loot entry \"data\" must be an object or a list in settings, skipping it");
+            return null;
         }
 
         JsonArray lootList = loot.getAsJsonArray();

@@ -21,7 +21,7 @@ public class BlockWeightedRandom extends BlockBase {
         this();
         for (JsonElement entry : (JsonArray) data) {
             JsonObject d = entry.getAsJsonObject();
-            int weight = d.get("weight").getAsInt();
+            int weight = d.has("weight") ? d.get("weight").getAsInt() : 1;
             IBlockFactory toAdd = BlockProvider.create(d);
             this.addBlock(toAdd, weight);
         }
@@ -33,7 +33,9 @@ public class BlockWeightedRandom extends BlockBase {
 
     @Override
     public boolean set(IWorldEditor editor, Random rand, Coord pos, boolean fillAir, boolean replaceSolid) {
+        // get() returns null when every weight is zero or negative, which used to NPE here.
         IBlockFactory block = blocks.get(rand);
+        if (block == null) return false;
         return block.set(editor, rand, pos, fillAir, replaceSolid);
     }
 }

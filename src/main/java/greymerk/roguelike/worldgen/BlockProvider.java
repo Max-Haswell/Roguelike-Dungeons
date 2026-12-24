@@ -3,6 +3,8 @@ package greymerk.roguelike.worldgen;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import greymerk.roguelike.util.Log;
+
 public enum BlockProvider {
 
     METABLOCK,
@@ -19,7 +21,13 @@ public enum BlockProvider {
 
         if (block.has("type")) {
             String t = block.get("type").getAsString();
-            type = BlockProvider.valueOf(t);
+            try {
+                type = BlockProvider.valueOf(t);
+            } catch (IllegalArgumentException e) {
+                // valueOf used to throw and drop the whole settings file because of one unknown type name.
+                Log.LOGGER.error("Unknown block type \"{}\" in settings, using METABLOCK instead", t);
+                type = METABLOCK;
+            }
         } else {
             type = METABLOCK;
         }

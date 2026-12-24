@@ -11,6 +11,7 @@ import com.google.gson.JsonObject;
 
 import greymerk.roguelike.dungeon.settings.LevelSettings;
 import greymerk.roguelike.worldgen.Cardinal;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.worldgen.Coord;
 import greymerk.roguelike.worldgen.IWorldEditor;
 
@@ -46,10 +47,26 @@ public class SecretFactory implements ISecretRoom {
         secrets = new ArrayList<ISecretRoom>();
         for (JsonElement e : data) {
             JsonObject room = e.getAsJsonObject();
+            if (!room.has("type")) {
+                Log.LOGGER.error("Secret room without a \"type\" in settings, skipping it");
+                continue;
+            }
             String type = room.get("type").getAsString();
+            if (!room.has("num")) {
+                Log.LOGGER.error("Secret room \"{}\" has no \"num\" in settings, skipping it", type);
+                continue;
+            }
             int num = room.get("num").getAsInt();
+            if (num <= 0) continue;
+            DungeonRoom dungeonRoom;
+            try {
+                dungeonRoom = DungeonRoom.valueOf(type);
+            } catch (IllegalArgumentException ex) {
+                Log.LOGGER.error("Unknown secret room type \"{}\" in settings, skipping it", type);
+                continue;
+            }
             this.count += num;
-            secrets.add(new SecretRoom(DungeonRoom.valueOf(type), num));
+            secrets.add(new SecretRoom(dungeonRoom, num));
         }
     }
 

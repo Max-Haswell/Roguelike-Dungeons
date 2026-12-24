@@ -39,7 +39,7 @@ public class ItemTool extends ItemBase {
 
         ItemStack tool = pickTool(rand, level);
 
-        if (enchant && rand.nextInt(6 - level) == 0) {
+        if (enchant && rand.nextInt(Math.max(1, 6 - level)) == 0) {
             Enchant.enchantItem(rand, tool, Enchant.getLevel(rand, level));
         }
 

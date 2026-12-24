@@ -28,6 +28,7 @@ public class BlockJumble extends BlockBase {
 
     @Override
     public boolean set(IWorldEditor editor, Random rand, Coord origin, boolean fillAir, boolean replaceSolid) {
+        if (blocks.isEmpty()) return false;
         IBlockFactory block = blocks.get(rand.nextInt(blocks.size()));
         return block.set(editor, rand, origin, fillAir, replaceSolid);
     }

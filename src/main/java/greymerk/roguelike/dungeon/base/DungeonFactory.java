@@ -9,6 +9,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import greymerk.roguelike.config.RogueConfig;
+import greymerk.roguelike.util.Log;
 import greymerk.roguelike.util.WeightedChoice;
 import greymerk.roguelike.util.WeightedRandomizer;
 
@@ -37,13 +38,28 @@ public class DungeonFactory implements IDungeonFactory {
 
         for (JsonElement e : json) {
             JsonObject entry = e.getAsJsonObject();
+
+            if (!entry.has("mode") || !entry.has("type")) {
+                Log.LOGGER.error("Room entry needs \"mode\" and \"type\" in settings, skipping it");
+                continue;
+            }
+
             String mode = entry.get("mode").getAsString();
+            DungeonRoom room;
+            try {
+                room = DungeonRoom.valueOf(entry.get("type").getAsString());
+            } catch (IllegalArgumentException ex) {
+                Log.LOGGER.error("Unknown room type \"{}\" in settings, skipping it", entry.get("type").getAsString());
+                continue;
+            }
+
             if (mode.equals("single")) {
-                this.addSingle(DungeonRoom.valueOf(entry.get("type").getAsString()));
+                this.addSingle(room);
             }
 
             if (mode.equals("random")) {
-                this.addRandom(DungeonRoom.valueOf(entry.get("type").getAsString()), entry.get("weight").getAsInt());
+                int weight = entry.has("weight") ? entry.get("weight").getAsInt() : 1;
+                this.addRandom(room, weight);
             }
         }
     }

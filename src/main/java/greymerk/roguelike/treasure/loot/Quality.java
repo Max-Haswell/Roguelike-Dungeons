@@ -148,7 +148,15 @@ public enum Quality {
 
     }
 
+    /** The quality maps only hold levels 0..4; anything else used to return null and NPE on the next call. */
+    private static int clamp(int level) {
+        if (level < 0) return 0;
+        return Math.min(level, 4);
+    }
+
     public static Quality get(Random rand, int level, Equipment type) {
+
+        level = clamp(level);
 
         switch (type) {
             case SWORD:
@@ -185,15 +193,15 @@ public enum Quality {
     }
 
     public static Quality getArmourQuality(Random rand, int level) {
-        return armourQuality.get(level).get(rand);
+        return armourQuality.get(clamp(level)).get(rand);
     }
 
     public static Quality getToolQuality(Random rand, int level) {
-        return toolQuality.get(level).get(rand);
+        return toolQuality.get(clamp(level)).get(rand);
     }
 
     public static Quality getWeaponQuality(Random rand, int level) {
-        return weaponQuality.get(level).get(rand);
+        return weaponQuality.get(clamp(level)).get(rand);
     }
 
 }
