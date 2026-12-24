@@ -51,8 +51,10 @@ GTNewHorizons). Мод добавляет в мир процедурно ген�
 
 Текущий релиз: [v1](https://github.com/Max-Haswell/Roguelike-Dungeons/releases/tag/v1).
 
-Версия мода берётся из имени git-тега: на теге GitHub Actions выполняет `assemble` и создаёт релиз с
-`build/libs/*.jar`. Порядок выпуска:
+Версия мода берётся из имени git-тега: на теге GitHub Actions выполняет `assemble` и создаёт релиз.
+В релиз попадает ровно один файл — игровой jar `Roguelike.Dungeons-<тег>.jar`; `-dev.jar` и `-sources.jar`
+собираются локально, но не публикуются (sources вообще не собирается: `noPublishedSources = true`).
+Порядок выпуска:
 
 ```bash
 git commit -am "..."                  # изменения
@@ -62,8 +64,10 @@ git push origin refs/tags/v1.1        # запускает workflow "Release tag
 ```
 
 * Схема нумерации простая: `v1`, `v1.1`, `v1.2`, … `v2` (первый релиз — `v1`); суффиксы `-snapshot`/`-pre`
-  дают предрелиз (отключают публикацию в Modrinth/CurseForge).
+  помечают релиз как предрелиз.
 * Текст заметок берётся из `.changelogs/<тег>.md`, иначе GitHub генерирует его сам.
+* Workflow свой (`.github/workflows/release-tags.yml`), а не переиспользуемый из GTNH: он сам выбирает, что
+  приложить к релизу. Публикации в Maven/Modrinth/CurseForge в нём нет — при необходимости добавим.
 * `acceptableRemoteVersions = "*"`, зависимостей и API-пакета нет — строка версии свободна, другие моды на неё не опираются.
 
 ## Известные ограничения

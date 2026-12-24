@@ -1,5 +1,10 @@
-
 name: Release tagged build
+
+# Собирает мод на git-теге и создаёт GitHub Release.
+# В релиз попадает ровно один файл — игровой jar (Roguelike.Dungeons-<тег>.jar).
+# dev- и sources-jar в build/libs появляются, но намеренно не публикуются:
+# sources не собирается вовсе (noPublishedSources = true), а *-dev.jar нужен только
+# для dev-окружения других модов и в релизе бесполезен.
 
 on:
   push:
@@ -8,7 +13,86 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
-  release-tags:
-    uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/release-tags.yml@master
-    secrets: inherit
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - name: Checkout mod repo
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 32
+
+      - name: Set up JDK versions
+        uses: actions/setup-java@v5
+        with:
+          java-version: |
+            8
+            17
+            21
+          distribution: 'zulu'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Setup the workspace
+        run: ./gradlew --build-cache --info --stacktrace setupCIWorkspace
+
+      - name: Build the mod
+        run: ./gradlew --build-cache --info --stacktrace assemble
+
+      - name: Pick the release jar
+        run: |
+          JAR=$(ls build/libs/*.jar \
+            | grep -v -e '-dev\.jar$' -e '-sources\.jar$' -e '-api\.jar$' \
+            | head -n 1)
+          if [[ -z "${JAR}" ]]; then
+            echo "В build/libs нет релизного jar, только dev/sources — проверьте customArchiveBaseName." >&2
+            ls -la build/libs >&2
+            exit 1
+          fi
+          echo "RELEASE_JAR=${JAR}" >> "${GITHUB_ENV}"
+          echo "Релизный jar: ${JAR}"
+
+      - name: Prepare release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="${RUNNER_TEMP}/notes.md"
+          if [[ -f ".changelogs/${VERSION}.md" ]]; then
+            echo "Заметки из .changelogs/${VERSION}.md"
+            cp ".changelogs/${VERSION}.md" "${NOTES}"
+          else
+            echo "Заметки генерируются GitHub"
+            gh api --method POST -H "Accept: application/vnd.github+json" \
+              "/repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+              -f tag_name="${VERSION}" --jq ".body" > "${NOTES}"
+          fi
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FLAGS=()
+          if [[ "${VERSION}" == *-snapshot || "${VERSION}" == *-pre ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          if gh release view "${VERSION}" > /dev/null 2>&1; then
+            echo "Пересоздаём существующий релиз ${VERSION}"
+            gh release delete --yes "${VERSION}" || true
+          fi
+          gh release create "${VERSION}" \
+            --title "Roguelike Dungeons ${VERSION}" \
+            --notes-file "${RUNNER_TEMP}/notes.md" \
+            "${FLAGS[@]}" \
+            "${RELEASE_JAR}"
