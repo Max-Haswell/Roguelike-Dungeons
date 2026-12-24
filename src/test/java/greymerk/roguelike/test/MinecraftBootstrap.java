@@ -29,11 +29,16 @@ public final class MinecraftBootstrap {
         if (attempted) return available;
         attempted = true;
 
-        available = fieldsReady();
-        if (available) return true;
-
+        // The registration pass must run before any Blocks/Items field is touched: their static initialisers copy
+        // the values out of the registries, so reading them too early freezes them at null.
         invoke("net.minecraft.init.Bootstrap", "register", "func_151353_a");
         available = fieldsReady();
+
+        if (!available) {
+            invoke("net.minecraft.init.Bootstrap", "func_151354_b");
+            available = fieldsReady();
+        }
+
         return available;
     }
 
