@@ -2,6 +2,8 @@ package greymerk.roguelike.test;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -44,8 +46,8 @@ public final class MinecraftBootstrap {
                             + Blocks.chest
                             + " stick="
                             + Items.stick
-                            + " blockRegistry(minecraft:stone)="
-                            + Block.blockRegistry.getObject("minecraft:stone"));
+                            + " attempts="
+                            + FAILURES);
         }
 
         freezeNames();
@@ -64,6 +66,8 @@ public final class MinecraftBootstrap {
 
         invoke("cpw.mods.fml.common.registry.GameData", "freezeData");
     }
+
+    private static final List<String> FAILURES = new ArrayList<String>();
 
     private static void invoke(String className, String... methodNames) {
         Class<?> type;
@@ -89,6 +93,9 @@ public final class MinecraftBootstrap {
                 return;
             } catch (Throwable t) {
                 // A failing helper is not fatal by itself: ensure() verifies the registries afterwards.
+                Throwable cause = t.getCause() == null ? t : t.getCause();
+                FAILURES.add(className + "." + methodName + " -> " + cause.getClass().getSimpleName() + ": "
+                        + cause.getMessage());
             }
         }
     }
