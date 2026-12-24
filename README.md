@@ -49,7 +49,7 @@ GTNewHorizons). Мод добавляет в мир процедурно ген�
 
 ## Релизы
 
-Текущий релиз: [v1.1](https://github.com/Max-Haswell/Roguelike-Dungeons/releases/tag/v1.1).
+Текущий релиз: [v3](https://github.com/Max-Haswell/Roguelike-Dungeons/releases/tag/v3).
 
 Версия мода берётся из имени git-тега: на теге GitHub Actions выполняет `assemble` и создаёт релиз.
 В релиз попадает ровно один файл — игровой jar `Roguelike.Dungeons-<тег>.jar`; `-dev.jar` и `-sources.jar`
@@ -59,12 +59,12 @@ GTNewHorizons). Мод добавляет в мир процедурно ген�
 ```bash
 git commit -am "..."                  # изменения
 git push origin <ветка>               # ветка
-git tag -a v1.1 -m "Roguelike Dungeons v1.1"
-git push origin refs/tags/v1.1        # запускает workflow "Release tagged build"
+git tag -a v4 -m "Roguelike Dungeons v4"
+git push origin refs/tags/v4          # запускает workflow "Release tagged build"
 ```
 
-* Схема нумерации простая: `v1`, `v1.1`, `v1.2`, … `v2` (первый релиз — `v1`); суффиксы `-snapshot`/`-pre`
-  помечают релиз как предрелиз.
+* Схема нумерации — сквозной счётчик релизов: `v1`, `v2`, `v3`, … (каждый следующий релиз = +1,
+  без `major.minor`). Суффиксы `-snapshot`/`-pre` помечают релиз как предрелиз.
 * Текст заметок берётся из `.changelogs/<тег>.md`, иначе GitHub генерирует его сам. Формат заметок:
   «Внесённые изменения» (таблица `#` / описание / коммит) → «Установка» по шагам → при необходимости
   подробности и известные ограничения. Заголовок в тексте не дублируется — имя релиза задаётся полем title.
