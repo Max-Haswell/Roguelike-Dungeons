@@ -120,7 +120,7 @@ public class Dungeon implements IDungeon {
                         + "\n"
                         + "\n-Greymerk");
         book.addPage(
-                "Roguelike Dungeons v" + Roguelike.version
+                "Roguelike Dungeons " + Roguelike.version
                         + "\n"
                         + "April 16th 2016\n\n"
                         + "Credits\n\n"
