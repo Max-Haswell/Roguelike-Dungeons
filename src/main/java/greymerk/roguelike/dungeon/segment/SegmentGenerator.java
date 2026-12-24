@@ -81,17 +81,23 @@ public class SegmentGenerator implements ISegmentGenerator {
             if (z % 6 == 0) {
                 return Segment.getSegment(arch);
             }
-            return Segment.getSegment(this.segments.get(rand));
+            return pickFromList(rand);
         }
 
         if ((dir == Cardinal.WEST || dir == Cardinal.EAST) && x % 3 == 0) {
             if (x % 6 == 0) {
                 return Segment.getSegment(arch);
             }
-            return Segment.getSegment(this.segments.get(rand));
+            return pickFromList(rand);
         }
 
         return null;
+    }
+
+    /** An empty (or all weights zero) segment list means "no decoration"; Segment.getSegment(null) used to NPE. */
+    private ISegment pickFromList(Random rand) {
+        Segment picked = this.segments.get(rand);
+        return picked == null ? null : Segment.getSegment(picked);
     }
 
     private void addSupport(IWorldEditor editor, Random rand, ITheme theme, int x, int y, int z) {

@@ -22,8 +22,8 @@ public class CardinalTest {
     @Test
     public void leftAndRightAreOpposites() {
         for (Cardinal dir : Cardinal.directions) {
-            assertEquals(dir, Cardinal.reverse(Cardinal.left(dir)));
-            assertEquals(Cardinal.reverse(dir), Cardinal.left(dir));
+            assertEquals(Cardinal.right(dir), Cardinal.reverse(Cardinal.left(dir)));
+            assertEquals(dir, Cardinal.reverse(Cardinal.right(dir)));
             assertNotEquals(dir, Cardinal.left(dir));
             assertNotEquals(dir, Cardinal.right(dir));
         }

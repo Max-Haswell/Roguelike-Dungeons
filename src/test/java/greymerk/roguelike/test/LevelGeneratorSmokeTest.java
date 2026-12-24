@@ -41,7 +41,7 @@ public class LevelGeneratorSmokeTest {
 
             DungeonLevel level = new DungeonLevel(editor, rand, settings(6, 48, 6), new Coord(start));
             ILevelGenerator generator = new LevelGeneratorClassic(editor, rand, level);
-            generator.generate(new Coord(start), null);
+            level.generate(generator, new Coord(start), null);
 
             assertFalse("seed " + seed + " produced no nodes", generator.getNodes().isEmpty());
             assertNotNull("seed " + seed + " has no end node", generator.getEnd());
@@ -59,7 +59,7 @@ public class LevelGeneratorSmokeTest {
 
             DungeonLevel level = new DungeonLevel(editor, rand, settings(2, 8, 1), new Coord(start));
             ILevelGenerator generator = new LevelGeneratorClassic(editor, rand, level);
-            generator.generate(new Coord(start), null);
+            level.generate(generator, new Coord(start), null);
 
             assertFalse(generator.getNodes().isEmpty());
             assertNotNull(generator.getEnd());
@@ -76,7 +76,7 @@ public class LevelGeneratorSmokeTest {
 
             DungeonLevel level = new DungeonLevel(editor, rand, settings(6, 48, 6), new Coord(start));
             ILevelGenerator generator = new LevelGeneratorMST(editor, rand, level);
-            generator.generate(new Coord(start), null);
+            level.generate(generator, new Coord(start), null);
 
             assertFalse(generator.getNodes().isEmpty());
             assertNotNull(generator.getEnd());
@@ -101,7 +101,7 @@ public class LevelGeneratorSmokeTest {
 
         DungeonLevel level = new DungeonLevel(editor, rand, settings(6, 48, 6), new Coord(start));
         ILevelGenerator generator = new LevelGeneratorClassic(editor, rand, level);
-        generator.generate(new Coord(start), null);
+        level.generate(generator, new Coord(start), null);
 
         return editor.getWrites();
     }

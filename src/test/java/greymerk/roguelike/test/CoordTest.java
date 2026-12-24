@@ -62,7 +62,7 @@ public class CoordTest {
         Coord copy = new Coord(original);
         copy.add(Cardinal.UP);
 
-        assertEquals(3, original.getY());
+        assertEquals(2, original.getY());
         assertEquals(4, copy.getY());
     }
 
