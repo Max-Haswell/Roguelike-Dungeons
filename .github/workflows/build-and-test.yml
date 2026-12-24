@@ -1,13 +1,57 @@
-
 name: Build and test
 
+# Собирает мод на каждый пуш в любую ветку и прогоняет headless-тесты (src/test).
+# Тесты печатают падения как аннотации check-run: логи шагов из песочницы недоступны, аннотации — да.
+
 on:
+  push:
+    branches: [ '**' ]
   pull_request:
     branches: [ master, main, release/**, v1.7.1 ]
-  push:
-    branches: [ master, main, release/**, v1.7.1 ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
-    uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/build-and-test.yml@master
-    secrets: inherit
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 32
+
+      - name: Set up JDK versions
+        uses: actions/setup-java@v5
+        with:
+          java-version: |
+            8
+            17
+            21
+          distribution: 'zulu'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Assemble
+        run: ./gradlew --build-cache --console=plain setupCIWorkspace assemble
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew --console=plain test 2>&1 | tee "${RUNNER_TEMP}/test.log"
+
+      - name: Report test failures as annotations
+        if: steps.test.outcome != 'success'
+        run: python3 .github/scripts/report_test_failures.py

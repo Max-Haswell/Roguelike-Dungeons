@@ -1,5 +1,6 @@
 // Add your dependencies here
 
 dependencies {
-
+    // Headless tests (src/test): JUnit 4 only, the harness itself needs nothing beyond Minecraft.
+    testImplementation 'junit:junit:4.13.2'
 }

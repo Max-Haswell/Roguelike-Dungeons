@@ -3,3 +3,16 @@
 plugins {
     id 'com.gtnewhorizons.gtnhconvention'
 }
+
+// Headless test harness: the tests in src/test generate dungeons inside an in-memory IWorldEditor implementation,
+// so they need no client, no screen and no save folder. They still need a writable working directory because the
+// config and settings loaders touch disk on first use.
+tasks.named('test').configure { t ->
+    t.maxHeapSize = '2g'
+    t.workingDir = layout.buildDirectory.dir('test-work').get().asFile
+    t.doFirst { task -> task.workingDir.mkdirs() }
+    t.testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
