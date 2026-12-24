@@ -49,7 +49,7 @@ GTNewHorizons). Мод добавляет в мир процедурно ген�
 
 ## Релизы
 
-Текущий релиз: [v1.0.0](https://github.com/Max-Haswell/Roguelike-Dungeons/releases/tag/v1.0.0).
+Текущий релиз: [v1](https://github.com/Max-Haswell/Roguelike-Dungeons/releases/tag/v1).
 
 Версия мода берётся из имени git-тега: на теге GitHub Actions выполняет `assemble` и создаёт релиз с
 `build/libs/*.jar`. Порядок выпуска:
@@ -57,11 +57,12 @@ GTNewHorizons). Мод добавляет в мир процедурно ген�
 ```bash
 git commit -am "..."                  # изменения
 git push origin <ветка>               # ветка
-git tag -a v1.0.1 -m "Roguelike Dungeons v1.0.1"
-git push origin refs/tags/v1.0.1      # запускает workflow "Release tagged build"
+git tag -a v1.1 -m "Roguelike Dungeons v1.1"
+git push origin refs/tags/v1.1        # запускает workflow "Release tagged build"
 ```
 
-* `vX.Y.Z` — стабильный релиз; суффиксы `-snapshot`/`-pre` дают предрелиз (отключают публикацию в Modrinth/CurseForge).
+* Схема нумерации простая: `v1`, `v1.1`, `v1.2`, … `v2` (первый релиз — `v1`); суффиксы `-snapshot`/`-pre`
+  дают предрелиз (отключают публикацию в Modrinth/CurseForge).
 * Текст заметок берётся из `.changelogs/<тег>.md`, иначе GitHub генерирует его сам.
 * `acceptableRemoteVersions = "*"`, зависимостей и API-пакета нет — строка версии свободна, другие моды на неё не опираются.
 
