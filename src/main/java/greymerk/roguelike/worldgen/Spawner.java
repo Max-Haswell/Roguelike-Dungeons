@@ -6,6 +6,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.MobSpawnerBaseLogic;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityMobSpawner;
 
 import greymerk.roguelike.EntityJoinWorld;
@@ -51,9 +52,10 @@ public enum Spawner {
 
         if (!new MetaBlock(Blocks.mob_spawner).set(editor, pos)) return;
 
-        TileEntityMobSpawner spawner = (TileEntityMobSpawner) editor.getTileEntity(pos);
-
-        if (spawner == null) return;
+        TileEntity tileEntity = editor.getTileEntity(pos);
+        // Another mod (or a stale tile entity) can leave something else at this position; the cast used to throw.
+        if (!(tileEntity instanceof TileEntityMobSpawner)) return;
+        TileEntityMobSpawner spawner = (TileEntityMobSpawner) tileEntity;
 
         String name = getSpawnerName(type);
         MobSpawnerBaseLogic logic = spawner.func_145881_a();

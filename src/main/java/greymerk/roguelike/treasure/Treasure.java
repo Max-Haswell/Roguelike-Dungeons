@@ -76,7 +76,8 @@ public enum Treasure {
             }
 
             if (isValidChestSpace(editor, block)) {
-                ITreasureChest chest = generate(editor, rand, block, getChestType(rand, level), level);
+                // «trapped» used to be dropped here, so a room asking for trapped chests silently got normal ones.
+                ITreasureChest chest = generate(editor, rand, block, getChestType(rand, level), level, trapped);
                 if (chest == null) continue;
                 chests.add(chest);
                 count++;

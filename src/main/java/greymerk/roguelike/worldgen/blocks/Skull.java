@@ -41,12 +41,15 @@ public enum Skull {
     }
 
     public static void setRotation(Random rand, TileEntitySkull skull, Cardinal dir) {
-        int directionValue = getDirectionValue(dir);
+        skull.func_145903_a(wrapRotation(getDirectionValue(dir), -1 + rand.nextInt(3)));
+    }
 
-        directionValue += -1 + rand.nextInt(3);
-        directionValue = directionValue % 16;
-
-        skull.func_145903_a(directionValue);
+    /**
+     * Skull rotations wrap around all 16 steps. A skull facing north (0) with a -1 offset produced -1, because
+     * {@code -1 % 16} is -1 in Java, and the block metadata then wrapped to 255.
+     */
+    static int wrapRotation(int base, int offset) {
+        return Math.floorMod(base + offset, 16);
     }
 
     public static int getSkullId(Skull type) {

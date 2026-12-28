@@ -48,6 +48,8 @@ public class Dispenser {
         if (te == null) return;
         if (!(te instanceof TileEntityDispenser)) return;
         TileEntityDispenser dispenser = (TileEntityDispenser) te;
+        // setInventorySlotContents writes straight into the backing array; an out-of-range slot threw.
+        if (slot < 0 || slot >= dispenser.getSizeInventory()) return;
         dispenser.setInventorySlotContents(slot, item);
     }
 }

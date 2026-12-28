@@ -47,6 +47,7 @@ public class Dropper {
         if (te == null) return;
         if (!(te instanceof TileEntityDropper)) return;
         TileEntityDropper dropper = (TileEntityDropper) te;
+        if (slot < 0 || slot >= dropper.getSizeInventory()) return;
         dropper.setInventorySlotContents(slot, item);
     }
 }

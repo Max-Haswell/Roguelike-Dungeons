@@ -74,11 +74,13 @@ public class Dungeon implements IDungeon {
             ISettings setting = getSettingsResolver().getSettings(editor, rand, location);
 
             if (setting == null) {
+                // Another of the candidate positions can be inside a biome the settings do allow, so this has to
+                // be a "next attempt" rather than "give up": the loop already limits the number of tries.
                 Log.LOGGER.debug(
-                        "No dungeon setting available at {},{} - skipping dungeon",
+                        "No dungeon setting available at {},{} - trying another position",
                         location.getX(),
                         location.getZ());
-                return;
+                continue;
             }
 
             generate(setting, location.getX(), location.getZ());
