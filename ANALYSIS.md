@@ -467,3 +467,25 @@ x = oldEnd.getPosition().getX();      // NPE
 `Wood.applyType` (мёртвый код, нигде не вызывается).
 
 Проверка: 38 тестов (35 прошли, 3 скипнуты), синтаксический разбор всех исходников — 0 ошибок.
+
+## 15. Синхронизация с апстримом: релиз `1.6.7-GTNH`
+
+Проверка от 2026-12-28. Сравнение делалось по деревьям файлов, а не по номерам версий:
+
+| Что сравнивалось | Команда | Результат |
+|---|---|---|
+| Наша база и тег апстрима | `git diff --stat 978d2fb upstream-1.6.7 -- src build.gradle dependencies.gradle repositories.gradle gradle.properties settings.gradle gradle/` | пусто — ни одного отличия в исходниках и сборке |
+| Вся база против тега | `git diff --stat 978d2fb upstream-1.6.7` | отличаются только два служебных workflow-файла (`.github/workflows/label-test*.yml`), которые есть на `master`, но не попали в релизную ветку |
+| Верхушка `master` апстрима | `git rev-parse upstream/master` | `978d2fb` — ровно тот коммит, от которого сделана наша ветка |
+
+Содержимое релиза `1.6.7-GTNH` — это единственный PR (#12: «Load settings at server start and skip invalid
+dimensions early», он же #11) плюс обновление buildscript. Обе части уже присутствуют:
+
+- загрузка настроек на старте сервера — `Roguelike.serverStart(...)` вызывает `Dungeon.getSettingsResolver()`;
+- проверка измерения выполняется **до** проверки биомов — `SpawnCriteria.isValid` начинается с
+  `if (!this.isValidDimension(editor.getDimension())) return false;` (это и было сутью #12: раньше тест биома
+  мог сгенерировать чанк в запрещённом измерении);
+- версия buildscript (`gradle.properties`, wrapper, `settings.gradle`) совпадает с тегом.
+
+Вывод: переносить нечего, наш `main` строго новее — он содержит ещё и правки проходов 1–6 (`v1`…`v7`).
+При следующем релизе апстрима проверку повторить тем же `git diff` по деревьям.
